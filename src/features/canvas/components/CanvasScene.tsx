@@ -24,6 +24,8 @@ import {
 import { useCanvasKeyboardShortcuts } from "../hooks/useCanvasKeyboardShortcuts";
 import { useCanvasClipboard } from "../hooks/useCanvasClipboard";
 import { useCanvasDrop } from "../hooks/useCanvasDrop";
+import { useCanvasTrackpadPan } from "../hooks/useCanvasTrackpadPan";
+import { useDebouncedViewportSave } from "../hooks/useDebouncedViewportSave";
 import { useCanvasIngest } from "../hooks/useCanvasIngest";
 import { useSpatialNavigation } from "../hooks/useSpatialNavigation";
 import type { CanvasEdge, CanvasItem, CanvasSaveStatus } from "../types";
@@ -158,10 +160,22 @@ export const CanvasScene = ({
   });
 
   useEffect(
-    () =>
-      canvasActionDispatcher.register(tab.id, canvasIngest.ingestInputs),
+    () => canvasActionDispatcher.register(tab.id, canvasIngest.ingestInputs),
     [canvasIngest.ingestInputs, tab.id],
   );
+  const saveViewportDebounced = useDebouncedViewportSave(saveViewport);
+  const getFlowViewport = useCallback(
+    () => flowInstanceRef.current?.getViewport() ?? null,
+    [],
+  );
+  const setFlowViewport = useCallback((nextViewport: Viewport) => {
+    void flowInstanceRef.current?.setViewport(nextViewport);
+  }, []);
+  useCanvasTrackpadPan({
+    rootRef,
+    getViewport: getFlowViewport,
+    setViewport: setFlowViewport,
+  });
   const backgroundVariant =
     background === "grid" ? BackgroundVariant.Lines : BackgroundVariant.Dots;
 
@@ -503,7 +517,7 @@ export const CanvasScene = ({
             ) {
               return;
             }
-            void saveViewport(nextViewport);
+            saveViewportDebounced(nextViewport);
           }}
         >
           {background !== "none" && (
@@ -547,8 +561,8 @@ export const CanvasScene = ({
               <div className="rounded-lg border border-base bg-surface/90 px-5 py-4 text-center shadow-sm backdrop-blur-sm">
                 <p className="font-medium text-main">Empty Canvas</p>
                 <p className="mt-1 text-xs text-muted">
-                  Add or paste text, code, images, and links, or pan and zoom
-                  to explore.
+                  Add or paste text, code, images, and links, or pan and zoom to
+                  explore.
                 </p>
               </div>
             </div>
