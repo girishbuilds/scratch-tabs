@@ -58,7 +58,7 @@
   <link rel="icon" href="https://scratchtabs.b-cdn.net/favicon.svg" type="image/svg+xml" />
   <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
   <link
-    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -67,43 +67,31 @@
   <header class="py-4 px-6 sticky top-0 z-50">
     <div class="container mx-auto flex justify-between items-center">
       <a href="index.html" class="flex items-center space-x-2">
-        <img src="https://scratchtabs.b-cdn.net/favicon-gray.svg" alt="Scratch Tabs Logo" class="logo-size" />
+        <img src="img/favicon-gray.svg" alt="" class="logo-size" />
         <span class="text-xl sm:text-2xl font-bold text-white font-mono">SCRATCH_TABS</span>
       </a>
-      <nav class="hidden md:flex items-center space-x-6">
-        <a href="features.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">FEATURES</a>
-        <a href="tablets.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">DEV TOOLS</a>
-        <a href="changelog.html"
-          class="text-xs font-mono text-emerald-500 transition-colors uppercase tracking-tighter">CHANGELOG</a>
-        <a href="index.html#tech-specs"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">PRIVACY</a>
-        <a href="faq.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">FAQ</a>
+      <nav class="hidden lg:flex items-center space-x-6">
+        <a href="index.html#smart-views" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">SMART VIEWS</a>
+        <a href="index.html#pipelines" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">PIPELINES</a>
+        <a href="tablets.html" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">DEV TOOLS</a>
+        <a href="index.html#privacy" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">PRIVACY</a>
+        <a aria-current="page" href="changelog.html" class="text-xs font-mono text-emerald-500 transition-colors tracking-tighter">CHANGELOG</a>
+        <a href="faq.html" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">FAQ</a>
       </nav>
       <div class="flex items-center space-x-2">
-        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xs">
-          <span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span>
-        </a>
-        <button id="mobile-menu-button" class="md:hidden p-2 text-gray-500 hover:text-emerald-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-          </svg>
+        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xs"><span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span></a>
+        <button id="mobile-menu-button" class="lg:hidden p-2 text-gray-500 hover:text-emerald-500" aria-label="Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
     </div>
-    <div id="mobile-menu" class="hidden md:hidden mt-4 border-t border-gray-800 pt-4 pb-4 px-6 bg-black">
-      <a href="features.html"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">FEATURES</a>
-      <a href="tablets.html"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">DEV TOOLS</a>
-      <a href="changelog.html"
-        class="block py-2 text-xs font-mono text-emerald-500 uppercase tracking-tighter">CHANGELOG</a>
-      <a href="index.html#tech-specs"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">PRIVACY</a>
-      <a href="faq.html"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">FAQ</a>
+    <div id="mobile-menu" class="hidden lg:hidden mt-4 border-t border-gray-800 pt-4 pb-4">
+      <a href="index.html#smart-views" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">SMART VIEWS</a>
+      <a href="index.html#pipelines" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">PIPELINES</a>
+      <a href="tablets.html" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">DEV TOOLS</a>
+      <a href="index.html#privacy" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">PRIVACY</a>
+      <a aria-current="page" href="changelog.html" class="block py-2 px-4 text-xs font-mono text-emerald-500">CHANGELOG</a>
+      <a href="faq.html" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">FAQ</a>
     </div>
   </header>
 
@@ -1034,36 +1022,6 @@
     </div>
   </section>
 
-  <!-- EXPLORE MORE -->
-  <section class="py-16 md:py-24 border-t border-gray-800">
-    <div class="container mx-auto px-6">
-      <div class="text-center mb-12">
-        <h2 class="text-3xl md:text-4xl font-mono text-white mb-4">Explore the Platform</h2>
-        <p class="text-gray-400 text-lg max-w-2xl mx-auto">
-          See what's new in action. Discover the full Scratch Tabs platform.
-        </p>
-      </div>
-      <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-        <a href="tablets.html" class="card-sharp p-8 block group">
-          <div class="flex justify-between items-start mb-4">
-            <span class="text-gray-600 group-hover:text-emerald-500 transition-colors">&lt;-</span>
-            <h3 class="text-emerald-500 font-mono text-sm">// THE_ARSENAL</h3>
-          </div>
-          <h4 class="text-white font-bold text-xl mb-2">The Utility Belt</h4>
-          <p class="text-gray-400 text-sm">40+ tools: JWT Toolkit, REST Client, Regex Tester, Password Generator, and more.</p>
-        </a>
-        <a href="index.html#tech-specs" class="card-sharp p-8 block group">
-          <div class="flex justify-between items-start mb-4">
-            <h3 class="text-emerald-500 font-mono text-sm">// THE_FOUNDATION</h3>
-            <span class="text-gray-600 group-hover:text-emerald-500 transition-colors">-></span>
-          </div>
-          <h4 class="text-white font-bold text-xl mb-2">Privacy & Architecture</h4>
-          <p class="text-gray-400 text-sm">100% client-side, zero tracking, offline-capable. See how we built for high-security environments.</p>
-        </a>
-      </div>
-    </div>
-  </section>
-
   <!-- Final CTA -->
   <section class="py-20 border-t border-gray-800">
     <div class="container mx-auto px-6 text-center">
@@ -1081,21 +1039,19 @@
     <div class="container mx-auto px-6">
       <div class="flex flex-col md:flex-row justify-between items-center gap-8">
         <div class="flex items-center space-x-3">
-          <img src="https://scratchtabs.b-cdn.net/favicon-gray.svg" alt="Scratch Tabs" class="logo-size" />
+          <img src="img/favicon-gray.svg" alt="" class="logo-size" />
           <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.55.0</span>
         </div>
-
-        <div class="flex space-x-8">
-          <a href="https://github.com/girishbuilds/scratch-tabs/issues" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">GITHUB_ISSUES</a>
-          <a href="https://discord.gg/HwsfpTzMVS" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">DISCORD</a>
-          <a href="https://ko-fi.com/scratchtabs" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">KO-FI</a>
+        <div class="flex flex-wrap justify-center gap-6 font-mono text-xs">
+          <a href="tablets.html" class="text-gray-500 hover:text-emerald-500">DEV_TOOLS</a>
+          <a href="faq.html" class="text-gray-500 hover:text-emerald-500">FAQ</a>
+          <a href="changelog.html" class="text-gray-500 hover:text-emerald-500">CHANGELOG</a>
+          <a href="https://github.com/girishbuilds/scratch-tabs/issues" target="_blank" class="text-gray-500 hover:text-emerald-500">GITHUB_ISSUES</a>
+          <a href="https://discord.gg/HwsfpTzMVS" target="_blank" class="text-gray-500 hover:text-emerald-500">DISCORD</a>
+          <a href="https://ko-fi.com/scratchtabs" target="_blank" class="text-gray-500 hover:text-emerald-500">KO-FI</a>
         </div>
-
       </div>
-      <div class="mt-8 text-center text-gray-700 text-[10px] font-mono">
+      <div class="mt-8 text-center text-gray-700 text-xs font-mono">
         &copy; <span id="currentYear"></span> SCRATCH_TABS. NO_TRACKING. NO_ACCOUNTS. 100%_CLIENT_SIDE.
       </div>
     </div>

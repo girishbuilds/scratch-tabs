@@ -34,3 +34,7 @@ coverage
 /reports/
 /.claude/settings.local.json
 /.codex/config.toml
+
+# Landing page videos are served from Bunny CDN, not committed
+/landing/video/
+/scratch-tabs-log-demo-*.mp4
