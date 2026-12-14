@@ -32,6 +32,37 @@ describe("FacetFilterPopover", () => {
     return props;
   };
 
+  describe("placement", () => {
+    // jsdom does no layout, so give the popover its real size
+    beforeEach(() => {
+      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(256);
+      jest.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(150);
+      window.innerWidth = 1000;
+      window.innerHeight = 700;
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const placedAt = () => {
+      const { left, top } = screen.getByTestId("facet-popover").style;
+      return { left, top };
+    };
+
+    it("opens where it was asked to when there is room", () => {
+      renderPopover({ position: { x: 100, y: 200 } });
+      expect(placedAt()).toEqual({ left: "100px", top: "200px" });
+    });
+
+    it("moves left to stay inside the right edge", () => {
+      renderPopover({ position: { x: 990, y: 200 } });
+      expect(placedAt()).toEqual({ left: "736px", top: "200px" });
+    });
+
+    it("moves up to stay inside the bottom edge", () => {
+      renderPopover({ position: { x: 100, y: 690 } });
+      expect(placedAt()).toEqual({ left: "100px", top: "542px" });
+    });
+  });
+
   it("lists each value with its live count", () => {
     renderPopover();
 

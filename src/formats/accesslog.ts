@@ -3,6 +3,13 @@ import { formatRegistry } from "./registry";
 import { DetectionResult, FormatModule  } from "./types";
 
 /**
+ * A line that opens with a date and time (optionally bracketed), then a space
+ * and a message, as application logs do.
+ */
+const TIMESTAMPED_LINE =
+  /^\[?\d{4}[-/]\d{2}[-/]\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z| ?[+-]\d{2}:?\d{2})?\]? +\S/;
+
+/**
  * Access Log language detector
  * Handles various web server access log formats including Apache, Nginx, IIS, etc.
  */
@@ -79,6 +86,23 @@ export class AccessLogFormatDetector extends BaseFormatDetector implements Forma
 
     if (lines.length === 0) {
       return this.noMatch();
+    }
+
+    // A mostly timestamped file is a log, whatever its messages contain, so this
+    // outranks formats that match on the message text or the timestamp itself.
+    // Indented lines (stack frames, wrapped messages) belong to the line above.
+    const entries = lines.filter((line) => !/^\s/.test(line));
+    const timestamped = entries.filter((line) =>
+      TIMESTAMPED_LINE.test(line),
+    ).length;
+    const timestampedRatio = timestamped / Math.max(entries.length, 1);
+
+    if (timestamped >= 2 && timestampedRatio >= 0.6) {
+      return {
+        match: true,
+        confidence: 0.9 + 0.1 * timestampedRatio,
+        matchedDefinitive: true,
+      };
     }
 
     let confidenceScore = 0.0;
@@ -218,10 +242,9 @@ export class AccessLogFormatDetector extends BaseFormatDetector implements Forma
 
     // Set language configuration
     monaco.languages.setLanguageConfiguration("accesslog", {
-      brackets: [
-        ["[", "]"],
-        ['"', '"'],
-      ],
+      // Quotes are not listed here: a bracket whose open and close match is
+      // coloured as unmatched (red) by the editor.
+      brackets: [["[", "]"]],
       autoClosingPairs: [
         { open: "[", close: "]" },
         { open: '"', close: '"' },
@@ -334,36 +357,6 @@ export class AccessLogFormatDetector extends BaseFormatDetector implements Forma
         { token: "number.accesslog", foreground: "098658" }, // Dark green for numbers
       ],
       colors: {},
-    });
-
-    // Provide formatting support for access logs
-    monaco.languages.registerDocumentFormattingEditProvider("accesslog", {
-      provideDocumentFormattingEdits: (
-        model: any,
-        _options: any,
-        _token: any,
-      ) => {
-        const text = model.getValue();
-        const lines = text.split("\n");
-        const formattedLines: string[] = [];
-
-        for (const line of lines) {
-          const trimmedLine = line.trim();
-          if (!trimmedLine) continue; // Skip empty lines
-
-          // Keep access log lines as-is (no reformatting needed)
-          // Just clean up extra whitespace
-          const cleanedLine = trimmedLine.replace(/\s+/g, " ");
-          formattedLines.push(cleanedLine);
-        }
-
-        return [
-          {
-            range: model.getFullModelRange(),
-            text: formattedLines.join("\n"),
-          },
-        ];
-      },
     });
 
     // Provide completion items for common access log analysis

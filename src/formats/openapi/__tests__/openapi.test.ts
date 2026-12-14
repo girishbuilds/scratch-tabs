@@ -2,6 +2,7 @@ import { detectFormat, getPotentialFormatMatches } from "../../index";
 import { buildCurlCommand } from "../utils/curlGenerator";
 import { normalizeOpenApi } from "../utils/normalizeOpenApi";
 import { parseOpenApiDocument } from "../utils/parseOpenApiDocument";
+import { buildCurlRequestImport } from "../utils/requestArtifacts";
 import { buildRestClientRequest } from "../utils/restClientExport";
 
 const openApiYaml = `openapi: 3.1.0
@@ -170,5 +171,124 @@ describe("OpenAPI format", () => {
         expect.objectContaining({ name: "tags", type: "array", itemsType: "string" }),
       ]),
     );
+  });
+});
+
+describe("request bodies described only by a schema", () => {
+  const buildModel = (requestBody: unknown, components: Record<string, unknown> = {}) => {
+    const parsed = parseOpenApiDocument(JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Orders", version: "1.0.0" },
+      servers: [{ url: "https://api.example.test" }],
+      paths: { "/orders": { post: { requestBody, responses: { "201": { description: "Created" } } } } },
+      components,
+    }));
+    return normalizeOpenApi(parsed.data!, parsed.format);
+  };
+
+  const jsonBody = (schema: unknown, extra: Record<string, unknown> = {}) => ({
+    content: { "application/json": { schema, ...extra } },
+  });
+
+  const bodiesFor = (model: ReturnType<typeof buildModel>) => {
+    const operation = model.operations[0];
+    const server = model.servers[0];
+    return {
+      imported: JSON.parse(buildCurlRequestImport(operation, server).body!),
+      curl: buildCurlCommand(operation, server),
+      rest: buildRestClientRequest(operation, server),
+    };
+  };
+
+  const orderSchemas = {
+    schemas: {
+      CreateOrder: {
+        type: "object",
+        properties: {
+          sku: { type: "string", example: "KB-01" },
+          quantity: { type: "integer" },
+          gift: { type: "boolean" },
+          priority: { type: "string", enum: ["normal", "rush"] },
+          address: { $ref: "#/components/schemas/Address" },
+          tags: { type: "array", items: { type: "string" } },
+          id: { type: "string", readOnly: true },
+        },
+      },
+      Address: { type: "object", properties: { city: { type: "string", default: "London" } } },
+    },
+  };
+
+  const expectedOrder = {
+    sku: "KB-01",
+    quantity: 0,
+    gift: true,
+    priority: "normal",
+    address: { city: "London" },
+    tags: ["string"],
+  };
+
+  test("fills a $ref body from the referenced schema in cURL and REST client output", () => {
+    const { imported, curl, rest } = bodiesFor(
+      buildModel(jsonBody({ $ref: "#/components/schemas/CreateOrder" }), orderSchemas),
+    );
+
+    expect(imported).toEqual(expectedOrder);
+    expect(curl).toContain('"sku": "KB-01"');
+    expect(rest).toContain('"sku": "KB-01"');
+  });
+
+  test("prefers an explicit example over a generated one", () => {
+    const { imported } = bodiesFor(buildModel(
+      jsonBody({ $ref: "#/components/schemas/CreateOrder" }, { example: { sku: "MINE" } }),
+      orderSchemas,
+    ));
+
+    expect(imported).toEqual({ sku: "MINE" });
+  });
+
+  test("follows a requestBody that is itself a $ref", () => {
+    const model = buildModel(
+      { $ref: "#/components/requestBodies/NewOrder" },
+      { ...orderSchemas, requestBodies: { NewOrder: jsonBody({ $ref: "#/components/schemas/CreateOrder" }) } },
+    );
+
+    expect(model.operations[0].requestBody[0].schemaRefs).toContain("CreateOrder");
+    expect(bodiesFor(model).imported).toEqual(expectedOrder);
+  });
+
+  test("handles arrays of refs and allOf composition", () => {
+    const { imported } = bodiesFor(buildModel(
+      jsonBody({
+        type: "array",
+        items: {
+          allOf: [
+            { $ref: "#/components/schemas/Address" },
+            { type: "object", properties: { zip: { type: "string" } } },
+          ],
+        },
+      }),
+      orderSchemas,
+    ));
+
+    expect(imported).toEqual([{ city: "London", zip: "string" }]);
+  });
+
+  test("stops at self-referencing schemas", () => {
+    const { imported } = bodiesFor(buildModel(
+      jsonBody({ $ref: "#/components/schemas/Node" }),
+      { schemas: { Node: { type: "object", properties: { child: { $ref: "#/components/schemas/Node" } } } } },
+    ));
+
+    expect(imported).toEqual({ child: "<recursive Node>" });
+  });
+
+  test("lists form fields from a referenced schema", () => {
+    const model = buildModel(
+      { content: { "application/x-www-form-urlencoded": { schema: { $ref: "#/components/schemas/Address" } } } },
+      orderSchemas,
+    );
+
+    expect(buildCurlCommand(model.operations[0], model.servers[0])).toContain("--data 'city=<city>'");
+    expect(buildCurlRequestImport(model.operations[0], model.servers[0]).body).toBe("city=<city>");
   });
 });

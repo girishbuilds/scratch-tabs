@@ -42,11 +42,22 @@ function schemaProperties(schema: unknown): string[] {
   return Object.keys(properties);
 }
 
+export function requestBodyJson(body: OpenApiMediaContent): string {
+  return JSON.stringify(body.example ?? body.sample ?? {}, null, 2);
+}
+
+function formFields(body: OpenApiMediaContent): string[] {
+  // The sample already has any $ref followed, so its keys are the field names.
+  const { sample } = body;
+  if (sample && typeof sample === "object" && !Array.isArray(sample)) return Object.keys(sample);
+  return schemaProperties(body.schema);
+}
+
 export function buildBodyLines(body: OpenApiMediaContent | undefined): string[] {
   if (!body) return [];
 
   if (body.mediaType === "multipart/form-data") {
-    const fields = schemaProperties(body.schema);
+    const fields = formFields(body);
     return [
       `  -H ${shellQuote(`Content-Type: ${body.mediaType}`)}`,
       ...(fields.length > 0 ? fields : ["field"]).map((field) => `  -F ${shellQuote(`${field}=<${field}>`)}`),
@@ -54,7 +65,7 @@ export function buildBodyLines(body: OpenApiMediaContent | undefined): string[] 
   }
 
   if (body.mediaType === "application/x-www-form-urlencoded") {
-    const fields = schemaProperties(body.schema);
+    const fields = formFields(body);
     const formBody = (fields.length > 0 ? fields : ["field"])
       .map((field) => `${encodeURIComponent(field)}=<${field}>`)
       .join("&");
@@ -66,7 +77,7 @@ export function buildBodyLines(body: OpenApiMediaContent | undefined): string[] 
 
   return [
     `  -H ${shellQuote(`Content-Type: ${body.mediaType}`)}`,
-    `  --data ${shellQuote(JSON.stringify(body.example ?? {}, null, 2))}`,
+    `  --data ${shellQuote(requestBodyJson(body))}`,
   ];
 }
 
@@ -82,15 +93,15 @@ export function buildCurlRequestImport(operation: OpenApiOperation, server: Open
 
   let bodyContent: string | undefined;
   if (body?.mediaType === "application/x-www-form-urlencoded") {
-    bodyContent = schemaProperties(body.schema)
+    bodyContent = formFields(body)
       .map((field) => `${encodeURIComponent(field)}=<${field}>`)
       .join("&");
   } else if (body?.mediaType === "multipart/form-data") {
-    bodyContent = schemaProperties(body.schema)
+    bodyContent = formFields(body)
       .map((field) => `${field}=<${field}>`)
       .join("&");
   } else if (body) {
-    bodyContent = JSON.stringify(body.example ?? {}, null, 2);
+    bodyContent = requestBodyJson(body);
   }
 
   return {

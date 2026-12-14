@@ -260,6 +260,9 @@ describe("AccessLogFormatDetector", () => {
       expect(
         mockMonaco.languages.setMonarchTokensProvider,
       ).toHaveBeenCalledWith("accesslog", expect.any(Object));
+      const [, config] =
+        mockMonaco.languages.setLanguageConfiguration.mock.calls[0];
+      expect(config.brackets).toEqual([["[", "]"]]);
       expect(mockMonaco.editor.defineTheme).toHaveBeenCalledWith(
         "accesslog-dark",
         expect.any(Object),
@@ -268,9 +271,11 @@ describe("AccessLogFormatDetector", () => {
         "accesslog-light",
         expect.any(Object),
       );
+      // Logs are never reformatted: new tabs are auto-formatted, which would
+      // alter the pasted text.
       expect(
         mockMonaco.languages.registerDocumentFormattingEditProvider,
-      ).toHaveBeenCalledWith("accesslog", expect.any(Object));
+      ).not.toHaveBeenCalled();
       expect(
         mockMonaco.languages.registerCompletionItemProvider,
       ).toHaveBeenCalledWith("accesslog", expect.any(Object));

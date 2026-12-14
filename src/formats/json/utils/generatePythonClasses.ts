@@ -10,13 +10,8 @@ function toPascalCase(str: string): string {
     .join("");
 }
 
-function getPythonType(value: any): string {
+function getPythonType(value: unknown): string {
   if (value === null) return "None";
-  if (Array.isArray(value)) {
-    if (value.length === 0) return "list";
-    const elementType = getPythonType(value[0]);
-    return `list[${elementType}]`;
-  }
   switch (typeof value) {
     case "string":
       return "str";
@@ -24,8 +19,6 @@ function getPythonType(value: any): string {
       return Number.isInteger(value) ? "int" : "float";
     case "boolean":
       return "bool";
-    case "object":
-      return toPascalCase(Object.prototype.toString.call(value).slice(8, -1));
     default:
       return "Any";
   }
@@ -43,32 +36,73 @@ ${properties.map((prop) => `    ${prop.name} (${prop.type})`).join("\n")}
 """`;
 }
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** Combines array items so fields that only some of them have are kept. */
+function mergeObjects(objects: Record<string, unknown>[]): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  objects.forEach((object) => {
+    Object.entries(object).forEach(([key, value]) => {
+      if (merged[key] === undefined || merged[key] === null) merged[key] = value;
+    });
+  });
+  return merged;
+}
+
+/** Each class is returned as a standalone file (`<ClassName>.py`) with its imports. */
 export function generatePythonClasses(
-  json: any,
+  json: unknown,
   rootClassName: string = "Root",
 ): PythonClass[] {
   const classes: PythonClass[] = [];
   const processedTypes = new Set<string>();
 
-  function generateClass(obj: any, className: string) {
+  function generateClass(obj: object, className: string, ancestors: string[]) {
     if (processedTypes.has(className)) return;
     processedTypes.add(className);
 
-    const properties: { name: string; type: string }[] = [];
-    const nestedObjects: Array<{ obj: any; className: string }> = [];
+    const nestedObjects: Array<{ obj: object; className: string }> = [];
+    const imports = new Set<string>();
+    // Classes that also import this one: importing them at runtime would be circular
+    const typingImports = new Set<string>();
 
-    Object.entries(obj).forEach(([key, value]) => {
-      let type = getPythonType(value);
-      if (value && typeof value === "object" && !Array.isArray(value)) {
-        const nestedClassName = toPascalCase(key);
-        type = nestedClassName;
-        nestedObjects.push({ obj: value, className: nestedClassName });
+    function annotate(value: unknown, key: string): string {
+      if (Array.isArray(value)) {
+        if (value.length === 0) return "list";
+        const objects = value.filter(isPlainObject);
+        const element = objects.length > 0 ? mergeObjects(objects) : value[0];
+        return `list[${annotate(element, key)}]`;
       }
-      properties.push({ name: key, type });
-    });
+      if (!isPlainObject(value)) return getPythonType(value);
 
-    const classCode = `from dataclasses import dataclass
-from typing import List, Optional, Any
+      const name = toPascalCase(key);
+      nestedObjects.push({ obj: value, className: name });
+      if (name === className) return `"${name}"`;
+      if (ancestors.includes(name)) {
+        typingImports.add(name);
+        return `"${name}"`;
+      }
+      imports.add(name);
+      return name;
+    }
+
+    const properties = Object.entries(obj).map(([key, value]) => ({
+      name: key,
+      type: annotate(value, key),
+    }));
+
+    const importLine = (name: string) => `from ${name} import ${name}`;
+    const header = [
+      "from dataclasses import dataclass",
+      `from typing import ${typingImports.size ? "TYPE_CHECKING, " : ""}List, Optional, Any`,
+      ...(imports.size ? ["", ...[...imports].map(importLine)] : []),
+      ...(typingImports.size
+        ? ["", "if TYPE_CHECKING:", ...[...typingImports].map((name) => `    ${importLine(name)}`)]
+        : []),
+    ].join("\n");
+
+    const classCode = `${header}
 
 @dataclass
 class ${className}:
@@ -77,11 +111,11 @@ class ${className}:
 
     classes.push({ className, code: classCode });
 
-    nestedObjects.forEach(({ obj, className }) => {
-      generateClass(obj, className);
+    nestedObjects.forEach((nested) => {
+      generateClass(nested.obj, nested.className, [...ancestors, className]);
     });
   }
 
-  generateClass(json, rootClassName);
+  generateClass(Object(json), rootClassName, []);
   return classes;
 }

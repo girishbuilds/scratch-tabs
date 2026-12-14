@@ -41,6 +41,8 @@ export interface OpenApiMediaContent {
   mediaType: string;
   schema?: unknown;
   example?: unknown;
+  /** Generated from the schema; used for request bodies that have no example. */
+  sample?: unknown;
   schemaRefs: string[];
 }
 

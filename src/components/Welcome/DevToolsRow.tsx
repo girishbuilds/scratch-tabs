@@ -31,7 +31,7 @@ export const DevToolsRow: React.FC<DevToolsRowProps> = ({ onBrowseAll, onSelectT
         <Wrench size={18} className="text-secondary" />
       </div>
       <div>
-        <div className="text-main font-semibold text-sm md:text-lg">40+ Dev Tools</div>
+        <div className="text-main font-semibold text-sm md:text-lg">35+ Dev Tools</div>
         <p className="text-muted text-xs md:text-sm">Offline utilities for everyday tasks</p>
       </div>
       <ArrowRight size={16} className="ml-1 text-muted group-hover:text-main transition-colors" />

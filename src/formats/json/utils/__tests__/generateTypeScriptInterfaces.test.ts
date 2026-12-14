@@ -128,4 +128,29 @@ describe("buildTypeScriptTabs", () => {
     const tabs = buildTypeScriptTabs(generateTypeScriptInterfaces({ a: 1 }));
     expect(tabs.map((t) => t.title)).toEqual(["Root"]);
   });
+
+  const fileFor = (json: unknown, title: string) =>
+    buildTypeScriptTabs(generateTypeScriptInterfaces(json)).find((t) => t.title === title)!.content;
+
+  it("imports the other interfaces each file refers to", () => {
+    const json = { customer: { name: "a" }, orders: [{ id: 1 }] };
+
+    expect(fileFor(json, "Root")).toMatch(
+      /^import type \{ Customer \} from "\.\/Customer";\nimport type \{ Order \} from "\.\/Order";\n\nexport interface Root \{/,
+    );
+    expect(fileFor(json, "Customer")).not.toContain("import");
+  });
+
+  it("keeps imports out of the All tab", () => {
+    expect(fileFor({ customer: { name: "a" } }, "All")).not.toContain("import");
+  });
+
+  it("does not import itself, or anything for a field that merely shares a name", () => {
+    expect(fileFor({ node: { node: { id: 1 } }, other: { a: 1 } }, "Node")).not.toContain("import");
+    expect(fileFor({ Customer: "just a string", other: { a: 1 } }, "Root")).not.toContain("./Customer");
+  });
+
+  it("imports the element type from a root array alias", () => {
+    expect(fileFor([{ id: 1 }], "RootList")).toContain('import type { Root } from "./Root";');
+  });
 });

@@ -55,7 +55,11 @@ settings = { retries = 3, backoff = 1.5 }
       strongSignalFound = true;
     }
 
-    const datetimeMatches = trimmed.match(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/g);
+    // Only datetimes in value position (after "=", "[" or ",") are TOML-like;
+    // logs and prose are full of bare ones.
+    const datetimeMatches = trimmed.match(
+      /[=[,]\s*\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/g,
+    );
     if (datetimeMatches) {
       confidenceScore += Math.min(datetimeMatches.length * 0.35, 0.5);
       strongSignalFound = true;
