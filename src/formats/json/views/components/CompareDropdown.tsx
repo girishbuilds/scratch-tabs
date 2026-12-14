@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from "react";
-import { ChevronDown, Clipboard, FileJson, GitCompare, CheckCheck } from "lucide-react";
+import React from "react";
+import { Clipboard, FileJson, GitCompare, CheckCheck } from "lucide-react";
 import { Tab } from "../../../../types";
+import { ToolbarMenu, ToolbarMenuSection } from "./ToolbarMenu";
 
 interface CompareDropdownProps {
   recentJsonTabs: Tab[];
@@ -8,6 +9,7 @@ interface CompareDropdownProps {
   onCompareWithTab: (tabId: string) => void;
   onCompareStructure: () => void;
   onEqualityCheck: () => void;
+  compact?: boolean;
 }
 
 export const CompareDropdown: React.FC<CompareDropdownProps> = ({
@@ -16,95 +18,55 @@ export const CompareDropdown: React.FC<CompareDropdownProps> = ({
   onCompareWithTab,
   onCompareStructure,
   onEqualityCheck,
+  compact,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen]);
-
-  const handleOptionClick = (action: () => void) => {
-    action();
-    setIsOpen(false);
-  };
+  const sections: ToolbarMenuSection[] = [
+    {
+      entries: [
+        {
+          label: "With clipboard",
+          icon: <Clipboard size={14} className="text-info" />,
+          onSelect: onCompareWithClipboard,
+        },
+      ],
+    },
+    ...(recentJsonTabs.length > 0
+      ? [
+          {
+            scrollable: true,
+            entries: recentJsonTabs.map((tab) => ({
+              id: tab.id,
+              label: `With ${tab.title}`,
+              title: `Compare with ${tab.title}`,
+              icon: <FileJson size={14} className="text-success flex-shrink-0" />,
+              onSelect: () => onCompareWithTab(tab.id),
+            })),
+          },
+        ]
+      : []),
+    {
+      entries: [
+        {
+          label: "Compare Structure",
+          icon: <GitCompare size={14} className="text-info" />,
+          onSelect: onCompareStructure,
+        },
+        {
+          label: "Deep Equality Check",
+          icon: <CheckCheck size={14} className="text-info" />,
+          onSelect: onEqualityCheck,
+        },
+      ],
+    },
+  ];
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      {/* Compare Button */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-1 px-3 py-1 bg-element hover:bg-element-hover text-main rounded transition-colors"
-        title="Compare options"
-      >
-        <GitCompare size={14} />
-        <span className="text-sm">Compare</span>
-        <ChevronDown size={12} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-surface border border-base rounded shadow-lg z-50 max-h-96 flex flex-col">
-          {/* Compare with Clipboard - Fixed at top */}
-          <div className="py-1 border-b border-base">
-            <button
-              onClick={() => handleOptionClick(onCompareWithClipboard)}
-              className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-main hover:bg-element-hover transition-colors"
-            >
-              <Clipboard size={16} className="text-info" />
-              <span>With clipboard</span>
-            </button>
-          </div>
-
-          {/* Scrollable JSON Tabs Section */}
-          {recentJsonTabs.length > 0 && (
-            <div className="overflow-y-auto max-h-60 py-1 custom-scrollbar">
-              {recentJsonTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => handleOptionClick(() => onCompareWithTab(tab.id))}
-                  className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-main hover:bg-element-hover transition-colors"
-                  title={`Compare with ${tab.title}`}
-                >
-                  <FileJson size={16} className="text-success flex-shrink-0" />
-                  <span className="truncate">With {tab.title}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Compare Structure & Equality Check - Fixed at bottom */}
-          <div className="py-1 border-t border-base">
-            <button
-              onClick={() => handleOptionClick(onCompareStructure)}
-              className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-main hover:bg-element-hover transition-colors"
-            >
-              <GitCompare size={16} className="text-info" />
-              <span>Compare Structure</span>
-            </button>
-            <button
-              onClick={() => handleOptionClick(onEqualityCheck)}
-              className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-main hover:bg-element-hover transition-colors"
-            >
-              <CheckCheck size={16} className="text-info" />
-              <span>Deep Equality Check</span>
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+    <ToolbarMenu
+      label="Compare"
+      title="Compare options"
+      icon={<GitCompare size={14} />}
+      sections={sections}
+      compact={compact}
+    />
   );
 };

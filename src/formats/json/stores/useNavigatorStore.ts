@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 
-type SearchMode = "keyValue" | "path";
 type SearchExpansion = "matched" | "children";
 
 /**
@@ -8,11 +7,11 @@ type SearchExpansion = "matched" | "children";
  */
 interface NavigatorState {
   inputValue: string;
-  searchMode: SearchMode;
   searchExpansion: SearchExpansion;
   expandedPaths: string[]; // Stored as array, converted to/from Set in component
   selectedPath: string;
   showSettings: boolean;
+  isTreeHidden: boolean;
 }
 
 /**
@@ -24,7 +23,7 @@ interface NavigatorStore {
   // Actions operate on a specific tabId
   getStateForTab: (tabId: string) => NavigatorState;
   setInputValue: (tabId: string, inputValue: string) => void;
-  setSearchMode: (tabId: string, searchMode: SearchMode) => void;
+  setTreeHidden: (tabId: string, isTreeHidden: boolean) => void;
   setSearchExpansion: (tabId: string, searchExpansion: SearchExpansion) => void;
   setExpandedPaths: (tabId: string, expandedPaths: string[]) => void;
   setSelectedPath: (tabId: string, selectedPath: string) => void;
@@ -34,11 +33,11 @@ interface NavigatorStore {
 
 const defaultNavigatorState: NavigatorState = {
   inputValue: '',
-  searchMode: 'keyValue',
   searchExpansion: 'matched',
   expandedPaths: [''], // Root is expanded by default
   selectedPath: '',
   showSettings: false,
+  isTreeHidden: false,
 };
 
 export const useNavigatorStore = create<NavigatorStore>((set, get) => ({
@@ -59,13 +58,13 @@ export const useNavigatorStore = create<NavigatorStore>((set, get) => ({
       };
     }),
 
-  setSearchMode: (tabId: string, searchMode: SearchMode) =>
+  setTreeHidden: (tabId: string, isTreeHidden: boolean) =>
     set((state) => {
       const currentState = state.navigators[tabId] || defaultNavigatorState;
       return {
         navigators: {
           ...state.navigators,
-          [tabId]: { ...currentState, searchMode },
+          [tabId]: { ...currentState, isTreeHidden },
         },
       };
     }),

@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { QueryPanel } from '../QueryPanel';
+import { QueryBar, QueryResult } from '../QueryPanel';
+import { useQueryResult } from '../../../hooks/useQueryResult';
 import { useJmespath } from '../../../hooks/useJmespath';
 import { useQueryPanelStore } from '../../../stores/useQueryPanelStore';
 import { Tab } from '../../../../../types';
@@ -26,6 +27,17 @@ jest.mock('@monaco-editor/react', () => ({
   ),
 }));
 
+// The bar and the result pane share one query result, as they do in the smart view.
+const QueryPanel = ({ content, addTab, tabId }: { content: string; addTab: (tab: Tab) => void; tabId: string }) => {
+  const result = useQueryResult(content, useQueryPanelStore().getStateForTab(tabId).query);
+  return (
+    <>
+      <QueryBar content={content} result={result} addTab={addTab} tabId={tabId} />
+      <QueryResult result={result} />
+    </>
+  );
+};
+
 const mockUseJmespath = useJmespath as jest.MockedFunction<typeof useJmespath>;
 const mockUseQueryPanelStore = useQueryPanelStore as jest.MockedFunction<typeof useQueryPanelStore>;
 
@@ -49,7 +61,6 @@ describe('QueryPanel', () => {
     mockGetStateForTab.mockReturnValue({
       isOpen: true,
       query: '',
-      panelSizes: [70, 30],
     });
 
     mockUseQueryPanelStore.mockReturnValue({
@@ -59,7 +70,6 @@ describe('QueryPanel', () => {
       openPanel: jest.fn(),
       closePanel: mockClosePanel,
       setQuery: mockSetQuery,
-      setPanelSizes: jest.fn(),
       removePanelState: jest.fn(),
     });
 
@@ -88,12 +98,12 @@ describe('QueryPanel', () => {
     render(<QueryPanel content={sampleContent} addTab={mockAddTab} tabId={testTabId} />);
 
     expect(mockSetQuery).not.toHaveBeenCalled();
-    expect(screen.getAllByTestId('monaco-editor')[0]).toHaveValue('');
+    expect(screen.getByTestId('query-input')).toHaveValue('');
     expect(screen.getByTestId('query-placeholder')).toHaveTextContent(/^e\.g\. /);
   });
 
   it('should hide the placeholder once a query is entered', () => {
-    mockGetStateForTab.mockReturnValue({ isOpen: true, query: 'foo', panelSizes: [70, 30] });
+    mockGetStateForTab.mockReturnValue({ isOpen: true, query: 'foo' });
     mockUseJmespath.mockReturnValue({ results: 'bar', error: null });
 
     render(<QueryPanel content={sampleContent} addTab={mockAddTab} tabId={testTabId} />);
