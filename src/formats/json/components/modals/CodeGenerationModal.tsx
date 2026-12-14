@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { BaseModal } from "../../../../components/Modals/BaseModal";
 import { Editor } from "@monaco-editor/react";
 import { Tab } from "../../../../types";
-import { Copy, ExternalLink, Check } from "lucide-react";
+import { Copy, ExternalLink, Check, Download } from "lucide-react";
+import { downloadGeneratedFiles, individualFiles } from "../../utils/zipGeneratedFiles";
 import { useWorkspaceStore } from "../../../../stores/workspaceStore";
 import { useThemeStore } from "../../../../stores/themeStore";
 
@@ -11,6 +12,7 @@ interface CodeTab {
   title: string;
   content: string;
   language: string;
+  isCombined?: boolean;
 }
 
 interface CodeGenerationModalProps {
@@ -69,6 +71,14 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
     }, 1500);
   };
 
+  const fileCount = individualFiles(tabs).length;
+
+  const handleDownloadAll = () => {
+    downloadGeneratedFiles(tabs).catch((error) => {
+      console.error("Failed to download generated files:", error);
+    });
+  };
+
   // Memoize the active tab to prevent unnecessary re-renders
   const activeTab = React.useMemo(
     () => tabs.find((t) => t.id === activeTabId),
@@ -93,9 +103,9 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
   return (
     <BaseModal title="Generated Code" onClose={onClose}>
       <div className="flex flex-col h-[70vh]">
-        <div className="flex flex-row justify-between">
+        <div className="flex flex-row justify-between gap-2">
           {/* Tabs */}
-          <div className="flex space-x-1 bg-surface p-2 rounded-t-lg">
+          <div className="flex flex-wrap gap-1 bg-surface p-2 rounded-t-lg min-w-0 max-h-32 overflow-y-auto custom-scrollbar">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -116,7 +126,7 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
             ))}
           </div>
           {activeTab && (
-            <div className="flex items-center justify-end space-x-2 px-4 py-2">
+            <div className="flex flex-shrink-0 items-center justify-end space-x-2 px-4 py-2">
               <button
                 onClick={() => handleCopyContent(activeTab.id)}
                 className={`p-2 rounded-md transition-colors ${copiedTabId === activeTab.id ? "text-success" : "text-secondary hover:text-main hover:bg-element-hover"}`}
@@ -139,6 +149,16 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
                   <ExternalLink size={16} />
                 )}
               </button>
+              {fileCount > 1 && (
+                <button
+                  onClick={handleDownloadAll}
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-element px-3 py-2 text-xs font-medium text-main transition-colors hover:bg-element-hover"
+                  title={`Download all ${fileCount} files as a .zip`}
+                >
+                  <Download size={14} />
+                  Download all
+                </button>
+              )}
             </div>
           )}
         </div>

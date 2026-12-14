@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" style="scroll-behavior: smooth; background-color: #050505">
+
 <!--
   ███████╗ ██████╗██████╗  █████╗ ████████╗ ██████╗██╗  ██╗    ████████╗ █████╗ ██████╗ ███████╗
   ██╔════╝██╔════╝██╔══██╗██╔══██╗╚══██╔══╝██╔════╝██║  ██║    ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝
@@ -52,11 +53,21 @@
 
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
   <link rel="icon" href="https://scratchtabs.b-cdn.net/favicon.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .media { display: block; width: 100%; aspect-ratio: 16 / 9; background: #050505; }
+    /* Tailwind 2.2.19 has no emerald palette, so define the brand colour here. */
+    .text-emerald-500, .hover\:text-emerald-500:hover { color: #10b981; }
+    .frame { border: 1px solid #374151; border-radius: 2px; background: #0a0a0a; overflow: hidden; }
+    .view-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid #374151; background: #050505; }
+    .view-tab { font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #6b7280; padding: 0.7rem 1.25rem; border-right: 1px solid #374151; border-top: 2px solid transparent; white-space: nowrap; }
+    .view-tab:hover { color: #d1d5db; }
+    .view-tab[aria-selected="true"] { color: #fff; background: #0a0a0a; border-top-color: #10b981; }
+    .view-tab:focus-visible { outline: 2px solid #10b981; outline-offset: -4px; }
+    @media (prefers-reduced-motion: reduce) { .marquee-track, .cursor-blink { animation: none; } }
+  </style>
 
   <script type="application/ld+json">
     {
@@ -70,7 +81,7 @@
             "@type": "WebPage",
             "@id": "https://scratchtabs.com"
           },
-          "description": "Your private, offline-first developer scratchpad. Scratch Tabs is a browser-based toolkit with 40+ standalone tools, Smart Views, Transformation Pipelines, REST client requests, JWT decoding, and more. All tools work offline with zero data egress.",
+          "description": "Your private, offline-first developer scratchpad. Scratch Tabs is a browser-based toolkit with 35+ standalone tools, Smart Views, Transformation Pipelines, REST client requests, JWT decoding, and more. All tools work offline with zero data egress.",
           "applicationCategory": "DeveloperApplication",
           "operatingSystem": "All (Web Browser)",
           "browserRequirements": "Requires modern web browser with JavaScript and IndexedDB.",
@@ -86,7 +97,7 @@
             "Password, UUID, QR Code, SSH Key, and TOTP Generators",
             "OpenMetrics, GraphQL, and REST API tools",
             "Live Markdown & HTML Preview",
-            "Clipboard, Command Vault, and Hex Viewer tablets",
+            "Clipboard, Command Vault, and Hex Viewer tools",
             "Webhook HMAC Verifier and Secret Scanner for offline security auditing",
             "Batch text transformation engine",
             "Diagramming tools: Shape Snap and Mermaid Diagram Editor",
@@ -112,92 +123,45 @@
 </head>
 
 <body class="antialiased">
-  <!-- SVG Sprite - Menu Icon Only -->
-  <svg style="display: none;">
-    <defs>
-      <symbol id="icon-menu" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-      </symbol>
-    </defs>
-  </svg>
-
   <header class="py-4 px-6 sticky top-0 z-50">
     <div class="container mx-auto flex justify-between items-center">
-      <a href="index.html" class="flex items-center space-x-2">
-        <img src="https://scratchtabs.b-cdn.net/favicon-gray.svg" alt="Scratch Tabs Logo" class="logo-size" />
+      <a href="#hero" class="flex items-center space-x-2">
+        <img src="img/favicon-gray.svg" alt="" class="logo-size" />
         <span class="text-xl sm:text-2xl font-bold text-white font-mono">SCRATCH_TABS</span>
       </a>
-      <nav class="hidden md:flex items-center space-x-6">
-        <a href="features.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">FEATURES</a>
-        <a href="tablets.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">DEV TOOLS</a>
-        <a href="changelog.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">CHANGELOG</a>
-        <a href="#tech-specs"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">PRIVACY</a>
-        <a href="faq.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">FAQ</a>
+      <nav class="hidden lg:flex items-center space-x-6">
+        <a href="#smart-views" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">SMART VIEWS</a>
+        <a href="#pipelines" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">PIPELINES</a>
+        <a href="#tools" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">DEV TOOLS</a>
+        <a href="#privacy" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">PRIVACY</a>
+        <a href="changelog.html" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">CHANGELOG</a>
+        <a href="faq.html" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">FAQ</a>
       </nav>
       <div class="flex items-center space-x-2">
-        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xs">
-          <span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span>
-        </a>
-        <button id="mobile-menu-button" class="md:hidden p-2 text-gray-500 hover:text-emerald-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <use href="#icon-menu"></use>
-          </svg>
+        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xs"><span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span></a>
+        <button id="mobile-menu-button" class="lg:hidden p-2 text-gray-500 hover:text-emerald-500" aria-label="Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
     </div>
-    <div id="mobile-menu" class="hidden md:hidden mt-4 border-t border-gray-800 pt-4 pb-4">
-      <a href="features.html"
-        class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">FEATURES</a>
-      <a href="tablets.html"
-        class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">DEV TOOLS</a>
-      <a href="changelog.html"
-        class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">CHANGELOG</a>
-      <a href="#tech-specs"
-        class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">PRIVACY</a>
-      <a href="faq.html"
-        class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">FAQ</a>
+    <div id="mobile-menu" class="hidden lg:hidden mt-4 border-t border-gray-800 pt-4 pb-4">
+      <a href="#smart-views" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">SMART VIEWS</a>
+      <a href="#pipelines" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">PIPELINES</a>
+      <a href="#tools" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">DEV TOOLS</a>
+      <a href="#privacy" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">PRIVACY</a>
+      <a href="changelog.html" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">CHANGELOG</a>
+      <a href="faq.html" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">FAQ</a>
     </div>
   </header>
 
-  <!-- HERO: THE PITCH -->
+  <!-- HERO -->
   <section id="hero" class="pt-16 pb-6 md:pt-24 md:pb-8">
-    <div class="container mx-auto px-6">
-      <div class="flex flex-col items-center text-center mb-12">
-        <div class="inline-flex items-center space-x-2 px-2 py-1 border border-gray-800 bg-gray-900 mb-6">
-          <span class="text-emerald-500 font-mono text-xs">v1.55.0 // LATEST</span>
-        </div>
-        <h1 class="text-4xl md:text-6xl font-bold text-white leading-tight mb-6">
-          The Missing Half of Your <span class="text-emerald-500">Dev Environment.</span>
-        </h1>
-        <p class="text-lg md:text-xl text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed">
-          A private, offline-first scratchpad with smart format detection, transformation pipelines, and 40+ built-in dev tools.
-        </p>
-        <div class="w-full max-w-3xl mx-auto my-8 bg-[#0a0a0a] border border-gray-800 rounded p-6 font-mono text-sm md:text-base text-left shadow-2xl relative overflow-hidden">
-          <div class="absolute top-0 left-0 w-1 h-full bg-gray-800"></div>
-          <div class="flex items-start mb-4 opacity-60">
-            <span class="text-red-500 mr-4 select-none">-</span>
-            <div>
-              <span class="text-purple-400">const</span> <span class="text-white">workflow</span> = <span class="text-yellow-300">IDE</span> + <span class="text-gray-400">[ Notes, JWT.io, JSONLint, Notepad, Sublime, Draw, TODOs, Passwords ]</span>;
-            </div>
-          </div>
-          <div class="flex items-start">
-            <span class="text-emerald-500 mr-4 select-none">+</span>
-            <div>
-              <span class="text-purple-400">const</span> <span class="text-white">workflow</span> = <span class="text-yellow-300">IDE</span> + <span class="text-emerald-500 font-bold">SCRATCH_TABS</span>;
-            </div>
-          </div>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-lg px-8 py-3">
-            <span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span>
-          </a>
-        </div>
-      </div>
+    <div class="container mx-auto px-6 text-center">
+      <h1 class="text-5xl md:text-7xl font-bold text-white leading-tight mb-6">Paste <span class="text-emerald-500">anything.</span></h1>
+      <p class="text-lg md:text-xl text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed">
+        JSON, CSV, logs, curl commands, stack traces, that random blob from Slack. Scratch Tabs works out what it is and gives you the right view.
+      </p>
+      <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-lg px-8 py-3"><span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span></a>
     </div>
   </section>
 
@@ -401,229 +365,143 @@
     </div>
   </section>
 
-  <section class="py-16 md:py-20 border-b border-gray-800 bg-[#050505]">
-    <div class="container mx-auto px-6">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <!-- Card 1 -->
-        <div class="p-6 border border-gray-800 bg-[#0a0a0a] rounded hover:border-emerald-500/50 transition-colors">
-          <div class="text-emerald-500 font-mono text-xs mb-3">01 // PASTE</div>
-          <h3 class="text-white font-bold text-lg mb-3">Write or Paste</h3>
-          <p class="text-gray-400 text-sm leading-relaxed">VS Code's Monaco engine. Syntax highlighting for 40+ languages, multi-cursor, find & replace, unlimited tabs.</p>
-        </div>
-        <!-- Card 2 -->
-        <div class="p-6 border border-gray-800 bg-[#0a0a0a] rounded hover:border-emerald-500/50 transition-colors">
-          <div class="text-emerald-500 font-mono text-xs mb-3">02 // DETECT</div>
-          <h3 class="text-white font-bold text-lg mb-3">Smart Views</h3>
-          <p class="text-gray-400 text-sm leading-relaxed">Format detected automatically. JSON, CSV, XML, Markdown, OpenAPI, HAR, PEM, dotenv, YAML, TOML, SVG, and logs get purpose-built views.</p>
-        </div>
-        <!-- Card 3 -->
-        <div class="p-6 border border-gray-800 bg-[#0a0a0a] rounded hover:border-emerald-500/50 transition-colors">
-          <div class="text-emerald-500 font-mono text-xs mb-3">03 // TRANSFORM</div>
-          <h3 class="text-white font-bold text-lg mb-3">Pipelines</h3>
-          <p class="text-gray-400 text-sm leading-relaxed">Chain operations like Unix pipes. Decode → extract → parse → query. Save and replay.</p>
-        </div>
-        <!-- Card 4 -->
-        <div class="p-6 border border-gray-800 bg-[#0a0a0a] rounded hover:border-emerald-500/50 transition-colors">
-          <div class="text-emerald-500 font-mono text-xs mb-3">04 // USE_TOOLS</div>
-          <h3 class="text-white font-bold text-lg mb-3">Dev Tool Arsenal</h3>
-          <p class="text-gray-400 text-sm leading-relaxed">Dozens of built-in tools - JWT, REST, GraphQL, OpenMetrics, SSH keys, TOTP, Hex Viewer, Clipboard, and more.</p>
-        </div>
-      </div>
+  <section class="py-12 md:py-16">
+    <div class="container mx-auto px-6 max-w-5xl">
+      <div class="frame"><video class="media" src="https://scratchtabs.b-cdn.net/video/hero.mp4" poster="https://scratchtabs.b-cdn.net/video/hero-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo: pasting JSON, CSV, SVG and Python, each opening in the right view"></video></div>
     </div>
   </section>
 
-  <!-- HEADLINE FEATURE: TRANSFORMATION PIPELINE -->
-  <section id="pipeline" class="py-16 md:py-24 border-t border-gray-800 bg-gray-900/20">
-    <div class="container mx-auto px-6">
-      <div class="flex flex-col lg:flex-row gap-12 items-center">
-        <div class="lg:w-1/2">
-          <div class="section-tag"><span>[NEW_FEATURE] // TRANSFORMATION_PIPELINE</span></div>
-          <h2 class="text-3xl md:text-4xl font-mono text-white mb-6">Unix Pipes for the <span class="text-emerald-500">Browser Age.</span></h2>
-          <p class="text-lg text-gray-400 mb-8 leading-relaxed">Stop juggling tools. Build reusable processing chains visually.</p>
-          <ul class="space-y-5 mb-8">
-            <li class="flex items-start"><span class="text-emerald-500 mr-4 font-mono">01.</span><span class="text-gray-300 text-sm leading-relaxed"><strong>Chain Operations:</strong> Link steps like Decode → Format → Extract.</span></li>
-            <li class="flex items-start"><span class="text-emerald-500 mr-4 font-mono">02.</span><span class="text-gray-300 text-sm leading-relaxed"><strong>Live Preview:</strong> See how your data transforms at every step.</span></li>
-            <li class="flex items-start"><span class="text-emerald-500 mr-4 font-mono">03.</span><span class="text-gray-300 text-sm leading-relaxed"><strong>Save & Replay:</strong> Save pipelines for one-click reuse.</span></li>
-          </ul>
+  <!-- SMART VIEWS -->
+  <section id="smart-views" class="py-16 md:py-24 border-t border-gray-800">
+    <div class="container mx-auto px-6 max-w-5xl">
+      <div class="text-center mb-10">
+        <div class="section-tag"><span>01 // SMART_VIEWS</span></div>
+        <h2 class="text-3xl md:text-4xl text-white mb-4">Your data <span class="text-emerald-500">understands itself.</span></h2>
+        <p class="text-gray-400 text-lg">The format is detected as you paste, and the right view is one click away.</p>
+      </div>
+      <div class="frame">
+        <div class="view-tabs" role="tablist" aria-label="Smart View examples">
+          <button role="tab" id="tab-json" aria-controls="panel-json" aria-selected="true" tabindex="0" class="view-tab">response.json</button>
+          <button role="tab" id="tab-csv" aria-controls="panel-csv" aria-selected="false" tabindex="-1" class="view-tab">orders.csv</button>
+          <button role="tab" id="tab-logs" aria-controls="panel-logs" aria-selected="false" tabindex="-1" class="view-tab">checkout.log</button>
+          <button role="tab" id="tab-openapi" aria-controls="panel-openapi" aria-selected="false" tabindex="-1" class="view-tab">openapi.yaml</button>
         </div>
-        <div class="lg:w-1/2 w-full">
-          <div class="relative bg-[#0a0a0a] border border-gray-700 rounded-lg p-1 shadow-2xl">
-            <div class="h-8 bg-[#1a1a1a] border-b border-gray-800 flex items-center px-3 space-x-2 mb-1">
-              <div class="w-3 h-3 rounded-full bg-red-500/20"></div>
-              <div class="w-3 h-3 rounded-full bg-yellow-500/20"></div>
-              <span class="text-[10px] text-gray-500 font-mono ml-2">extract_emails.pipeline</span>
-            </div>
-            <div class="bg-[#050505] p-4 md:p-6 relative flex flex-col gap-3">
-              <!-- INPUT -->
-              <div class="p-3 bg-[#111] border border-gray-700 rounded shadow-lg">
-                <div class="flex justify-between items-center mb-2">
-                  <span class="text-emerald-500 font-mono text-xs">INPUT</span>
-                  <span class="text-gray-600 text-[10px]">api.log</span>
-                </div>
-                <div class="font-mono text-[10px] text-gray-500 leading-relaxed">
-                  <span class="text-gray-600">2024-01-15 INFO</span> {<br/>
-                  &nbsp;&nbsp;"data": "{\"users\":[<br/>
-                  &nbsp;&nbsp;&nbsp;&nbsp;{\"email\":\"alice@acme.io\"}<br/>
-                  &nbsp;&nbsp;]}"<br/>
-                  }
-                </div>
-              </div>
-
-              <div class="h-4 w-0.5 bg-gradient-to-b from-gray-700 to-emerald-500/50 mx-auto"></div>
-
-              <!-- Step 1 -->
-              <div class="p-2 px-3 bg-[#1a1a1a] border border-emerald-500/30 rounded flex justify-between items-center shadow-lg">
-                <div class="flex items-center gap-2">
-                  <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-[10px]">1</span>
-                  <span class="text-white font-mono text-xs">Regex Extract</span>
-                  <span class="text-gray-600 text-[10px] hidden sm:inline">\{.*\}</span>
-                </div>
-                <span class="text-emerald-500/70 text-[10px]">✓</span>
-              </div>
-
-              <div class="h-4 w-0.5 bg-emerald-500/30 mx-auto"></div>
-
-              <!-- Step 2 -->
-              <div class="p-2 px-3 bg-[#1a1a1a] border border-emerald-500/30 rounded flex justify-between items-center shadow-lg">
-                <div class="flex items-center gap-2">
-                  <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-[10px]">2</span>
-                  <span class="text-white font-mono text-xs">Unescape Strings</span>
-                </div>
-                <span class="text-emerald-500/70 text-[10px]">✓</span>
-              </div>
-
-              <div class="h-4 w-0.5 bg-emerald-500/30 mx-auto"></div>
-
-              <!-- Step 3 -->
-              <div class="p-2 px-3 bg-[#1a1a1a] border border-emerald-500/30 rounded flex justify-between items-center shadow-lg">
-                <div class="flex items-center gap-2">
-                  <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-[10px]">3</span>
-                  <span class="text-white font-mono text-xs">Parse JSON</span>
-                </div>
-                <span class="text-emerald-500/70 text-[10px]">✓</span>
-              </div>
-
-              <div class="h-4 w-0.5 bg-emerald-500/30 mx-auto"></div>
-
-              <!-- Step 4 -->
-              <div class="p-2 px-3 bg-[#1a1a1a] border border-emerald-500/50 rounded flex justify-between items-center shadow-lg">
-                <div class="flex items-center gap-2">
-                  <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-[10px]">4</span>
-                  <span class="text-white font-mono text-xs">JMESPath</span>
-                  <span class="text-gray-600 text-[10px] hidden sm:inline">data.users[*].email</span>
-                </div>
-                <span class="text-emerald-500/70 text-[10px]">✓</span>
-              </div>
-
-              <div class="h-4 w-0.5 bg-gradient-to-b from-emerald-500/50 to-emerald-500 mx-auto"></div>
-
-              <!-- OUTPUT -->
-              <div class="p-3 bg-[#111] border border-gray-700 rounded border-l-2 border-l-emerald-500 shadow-lg">
-                <div class="flex justify-between items-center mb-2">
-                  <span class="text-emerald-500 font-mono text-xs">OUTPUT</span>
-                  <span class="text-emerald-500/50 text-[10px]">3 results</span>
-                </div>
-                <div class="font-mono text-xs text-gray-300">
-                  [<br/>
-                  <span class="text-emerald-400">&nbsp;&nbsp;"alice@acme.io"</span>,<br/>
-                  <span class="text-emerald-400">&nbsp;&nbsp;"bob@acme.io"</span>,<br/>
-                  <span class="text-emerald-400">&nbsp;&nbsp;"carol@acme.io"</span><br/>
-                  ]
-                </div>
-              </div>
-            </div>
+        <div role="tabpanel" id="panel-json" aria-labelledby="tab-json">
+          <video class="media" src="https://scratchtabs.b-cdn.net/video/json.mp4" poster="https://scratchtabs.b-cdn.net/video/json-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo: exploring JSON as a tree, querying it and generating TypeScript types"></video>
+          <div class="p-5 border-t border-gray-800">
+            <h3 class="text-emerald-500 font-mono text-sm mb-2">JSON</h3>
+            <p class="text-gray-400 text-sm leading-relaxed">Explore it as a tree, jump from any field to its source, and edit in either view. Validate against a schema, compare structures, or generate code and download it in one go.</p>
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-csv" aria-labelledby="tab-csv" hidden>
+          <video class="media" src="https://scratchtabs.b-cdn.net/video/csv.mp4" poster="https://scratchtabs.b-cdn.net/video/csv-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo: joining names and plans from one CSV file onto another, then filtering the result"></video>
+          <div class="p-5 border-t border-gray-800">
+            <h3 class="text-emerald-500 font-mono text-sm mb-2">CSV</h3>
+            <p class="text-gray-400 text-sm leading-relaxed">Join in columns from another file without writing a formula, then sort and filter in a full spreadsheet view. Your changes carry back to the raw text.</p>
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-logs" aria-labelledby="tab-logs" hidden>
+          <video class="media" src="https://scratchtabs.b-cdn.net/video/logs.mp4" poster="https://scratchtabs.b-cdn.net/video/logs-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo: finding why a checkout request failed in JSON logs"></video>
+          <div class="p-5 border-t border-gray-800">
+            <h3 class="text-emerald-500 font-mono text-sm mb-2">Logs</h3>
+            <p class="text-gray-400 text-sm leading-relaxed">Filter by level, follow one request through the noise, and export just the lines you need.</p>
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-openapi" aria-labelledby="tab-openapi" hidden>
+          <video class="media" src="https://scratchtabs.b-cdn.net/video/openapi.mp4" poster="https://scratchtabs.b-cdn.net/video/openapi-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo: browsing an OpenAPI spec and opening a request in the REST client"></video>
+          <div class="p-5 border-t border-gray-800">
+            <h3 class="text-emerald-500 font-mono text-sm mb-2">OpenAPI</h3>
+            <p class="text-gray-400 text-sm leading-relaxed">Browse endpoints, schemas and security, then copy a request as cURL or open it in the REST client.</p>
           </div>
         </div>
       </div>
+      <p class="text-center text-gray-500 text-sm font-mono mt-6">also: Markdown // HAR // PEM // dotenv // YAML // TOML // SVG // XML</p>
     </div>
   </section>
 
-  <!-- THE FOUNDATION: ARCHITECTURE & PRIVACY -->
-  <section id="tech-specs" class="py-16 md:py-24 border-t border-gray-800 bg-black">
-    <div class="container mx-auto px-6">
-      <div class="mb-12">
-        <div class="section-tag">
-          <span>[FOUNDATION] // LOCAL_FIRST_ARCHITECTURE</span>
-        </div>
-        <h2 class="text-3xl md:text-4xl font-mono text-white mb-6">Built for High-Security Environments.</h2>
-        <p class="text-gray-400 text-lg max-w-3xl leading-relaxed">
-          Your data never leaves your browser. No servers to trust, no accounts to breach.
-        </p>
+  <!-- PIPELINES -->
+  <section id="pipelines" class="py-16 md:py-24 border-t border-gray-800 bg-gray-900/20">
+    <div class="container mx-auto px-6 max-w-6xl">
+      <div class="text-center mb-10">
+        <div class="section-tag"><span>02 // PIPELINES</span></div>
+        <h2 class="text-3xl md:text-5xl text-white mb-4">Unix pipes for the <span class="text-emerald-500">browser age.</span></h2>
+        <p class="text-gray-400 text-lg">Build reusable processing chains visually. Stop juggling tools.</p>
       </div>
-
-      <!-- Spec Sheet Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <div class="border border-gray-800 p-6 h-full bg-black">
-          <h3 class="text-emerald-500 font-mono text-xs mb-3 uppercase tracking-wider">STORAGE</h3>
-          <p class="text-white text-sm font-mono mb-3">IndexedDB (Local-Only)</p>
-          <p class="text-gray-500 text-xs leading-relaxed">Everything persists in your browser's local database.</p>
-        </div>
-        <div class="border border-gray-800 p-6 h-full bg-black">
-          <h3 class="text-emerald-500 font-mono text-xs mb-3 uppercase tracking-wider">NETWORK</h3>
-          <p class="text-white text-sm font-mono mb-3">Zero Data Egress</p>
-          <p class="text-gray-500 text-xs leading-relaxed">Your input data never leaves the browser.</p>
-        </div>
-        <div class="border border-gray-800 p-6 h-full bg-black">
-          <h3 class="text-emerald-500 font-mono text-xs mb-3 uppercase tracking-wider">PRIVACY</h3>
-          <p class="text-white text-sm font-mono mb-3">No Accounts Required</p>
-          <p class="text-gray-500 text-xs leading-relaxed">No cookies. No tracking. No fingerprinting.</p>
-        </div>
-        <div class="border border-gray-800 p-6 h-full bg-black">
-          <h3 class="text-emerald-500 font-mono text-xs mb-3 uppercase tracking-wider">SHARING</h3>
-          <p class="text-white text-sm font-mono mb-3">Hash-Based URLs</p>
-          <p class="text-gray-500 text-xs leading-relaxed">Share tabs via URLs that never hit server logs.</p>
-        </div>
-      </div>
-
-      <!-- Trust Indicators -->
-      <div class="mt-16 grid md:grid-cols-3 gap-6">
-        <div class="card-sharp p-6">
-          <h4 class="text-white font-mono text-sm mb-3">Transparent Architecture</h4>
-          <p class="text-gray-500 text-xs leading-relaxed">Inspect the network tab. Zero data leaves your browser.</p>
-        </div>
-        <div class="card-sharp p-6">
-          <h4 class="text-white font-mono text-sm mb-3">Works Offline</h4>
-          <p class="text-gray-500 text-xs leading-relaxed">Load once, use forever. Perfect for air-gapped networks.</p>
-        </div>
-        <div class="card-sharp p-6">
-          <h4 class="text-white font-mono text-sm mb-3">Open Source</h4>
-          <p class="text-gray-500 text-xs leading-relaxed">Code is available publicly for review and contribution.</p>
-        </div>
+      <div class="frame"><video class="media" src="https://scratchtabs.b-cdn.net/video/pipeline.mp4" poster="https://scratchtabs.b-cdn.net/video/pipeline-poster.jpg" muted loop playsinline controls preload="none" aria-label="Demo: building a five-step pipeline that turns a messy log into a table of failed payments, saving it and running it on the next log"></video></div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+        <div class="card-sharp p-5"><h3 class="text-white font-mono text-sm mb-2"><span class="text-emerald-500">01.</span> Chain operations</h3><p class="text-gray-400 text-sm">Decode, extract, convert and filter, one step feeding the next.</p></div>
+        <div class="card-sharp p-5"><h3 class="text-white font-mono text-sm mb-2"><span class="text-emerald-500">02.</span> Preview live</h3><p class="text-gray-400 text-sm">See how your data changes as you build.</p></div>
+        <div class="card-sharp p-5"><h3 class="text-white font-mono text-sm mb-2"><span class="text-emerald-500">03.</span> Save and replay</h3><p class="text-gray-400 text-sm">Run it on the next input from Quick Transform.</p></div>
       </div>
     </div>
   </section>
 
-  <!-- Final CTA -->
-  <section class="py-20 border-t border-gray-800">
-    <div class="container mx-auto px-6 text-center">
-      <h2 class="text-3xl md:text-5xl font-mono text-white mb-8">READY TO LAUNCH?</h2>
-      <div class="flex flex-col sm:flex-row gap-6 justify-center items-center">
-        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xl px-12 py-5">
-          <span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span>
-        </a>
+  <!-- TOOLS -->
+  <section id="tools" class="py-16 md:py-24 border-t border-gray-800">
+    <div class="container mx-auto px-6 max-w-5xl">
+      <div class="text-center mb-10">
+        <div class="section-tag"><span>03 // TOOLS</span></div>
+        <h2 class="text-3xl md:text-4xl text-white mb-4">35+ tools, <span class="text-emerald-500">no new browser tab.</span></h2>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">REST Client</h3><p class="text-gray-500 text-xs">Send and save requests</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">GraphQL Client</h3><p class="text-gray-500 text-xs">Query and explore APIs</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">JWT Decoder</h3><p class="text-gray-500 text-xs">Decode, verify and sign</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">Regex Tester</h3><p class="text-gray-500 text-xs">Build and test patterns</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">Diff Tool</h3><p class="text-gray-500 text-xs">Compare side by side</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">Converter</h3><p class="text-gray-500 text-xs">Switch between formats</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">JSON Mapper</h3><p class="text-gray-500 text-xs">Reshape JSON</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">Cron Parser</h3><p class="text-gray-500 text-xs">Read and build schedules</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">SSH Keygen</h3><p class="text-gray-500 text-xs">Generate and inspect keys</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">TOTP Authenticator</h3><p class="text-gray-500 text-xs">Offline one-time codes</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">Hex Viewer</h3><p class="text-gray-500 text-xs">Inspect raw bytes</p></div>
+        <div class="card-sharp p-4"><h3 class="text-white font-mono text-sm mb-1">Clipboard Manager</h3><p class="text-gray-500 text-xs">Keep what you copied</p></div>
+      </div>
+      <div class="text-center mt-8"><a href="tablets.html" class="terminal-button text-sm">see_all_tools</a></div>
+    </div>
+  </section>
+
+  <!-- PRIVACY -->
+  <section id="privacy" class="py-16 md:py-24 border-t border-gray-800 bg-black">
+    <div class="container mx-auto px-6 max-w-5xl">
+      <div class="text-center mb-10">
+        <div class="section-tag"><span>04 // PRIVACY</span></div>
+        <h2 class="text-3xl md:text-4xl text-white mb-4">Your data stays <span class="text-emerald-500">in your browser.</span></h2>
+        <p class="text-gray-400 text-lg">Paste real data. There is no server of ours to send it to and no account to breach.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="card-sharp p-5"><h3 class="text-emerald-500 font-mono text-xs mb-2 tracking-wider">STORAGE</h3><p class="text-gray-400 text-sm leading-relaxed">Everything is kept in your browser's local database (IndexedDB).</p></div>
+        <div class="card-sharp p-5"><h3 class="text-emerald-500 font-mono text-xs mb-2 tracking-wider">NETWORK</h3><p class="text-gray-400 text-sm leading-relaxed">Your data is processed on your device. It is only sent out when you ask: the REST and GraphQL clients call the addresses you give them, and Temp Email and IP Details use outside services.</p></div>
+        <div class="card-sharp p-5"><h3 class="text-emerald-500 font-mono text-xs mb-2 tracking-wider">ACCOUNTS</h3><p class="text-gray-400 text-sm leading-relaxed">None to create. No cookies, no tracking, no fingerprinting.</p></div>
+        <div class="card-sharp p-5"><h3 class="text-emerald-500 font-mono text-xs mb-2 tracking-wider">SHARING</h3><p class="text-gray-400 text-sm leading-relaxed">Share links carry the content after the # in the URL, which browsers do not send to servers.</p></div>
+        <div class="card-sharp p-5"><h3 class="text-emerald-500 font-mono text-xs mb-2 tracking-wider">OFFLINE</h3><p class="text-gray-400 text-sm leading-relaxed">Load it once and keep working without a connection.</p></div>
+        <div class="card-sharp p-5"><h3 class="text-emerald-500 font-mono text-xs mb-2 tracking-wider">OPEN_SOURCE</h3><p class="text-gray-400 text-sm leading-relaxed">Free to use. The code is public, so you can check all of this yourself.</p></div>
       </div>
     </div>
+  </section>
+
+  <section class="py-20 border-t border-gray-800 text-center">
+    <h2 class="text-3xl md:text-5xl text-white mb-8">Go on, paste something.</h2>
+    <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xl px-12 py-5"><span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span></a>
   </section>
 
   <footer class="py-12 border-t border-gray-800 bg-black">
     <div class="container mx-auto px-6">
       <div class="flex flex-col md:flex-row justify-between items-center gap-8">
         <div class="flex items-center space-x-3">
-          <img src="https://scratchtabs.b-cdn.net/favicon-gray.svg" alt="Scratch Tabs" class="logo-size" />
-          <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.55.0</span>
+          <img src="img/favicon-gray.svg" alt="" class="logo-size" />
+          <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.56.0</span>
         </div>
-
-        <div class="flex space-x-8">
-          <a href="https://github.com/girishbuilds/scratch-tabs/issues" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">GITHUB_ISSUES</a>
-          <a href="https://discord.gg/HwsfpTzMVS" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">DISCORD</a>
-          <a href="https://ko-fi.com/scratchtabs" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">KO-FI</a>
+        <div class="flex flex-wrap justify-center gap-6 font-mono text-xs">
+          <a href="tablets.html" class="text-gray-500 hover:text-emerald-500">DEV_TOOLS</a>
+          <a href="faq.html" class="text-gray-500 hover:text-emerald-500">FAQ</a>
+          <a href="changelog.html" class="text-gray-500 hover:text-emerald-500">CHANGELOG</a>
+          <a href="https://github.com/girishbuilds/scratch-tabs/issues" target="_blank" class="text-gray-500 hover:text-emerald-500">GITHUB_ISSUES</a>
+          <a href="https://discord.gg/HwsfpTzMVS" target="_blank" class="text-gray-500 hover:text-emerald-500">DISCORD</a>
+          <a href="https://ko-fi.com/scratchtabs" target="_blank" class="text-gray-500 hover:text-emerald-500">KO-FI</a>
         </div>
-
       </div>
-      <div class="mt-8 text-center text-gray-700 text-[10px] font-mono">
+      <div class="mt-8 text-center text-gray-700 text-xs font-mono">
         &copy; <span id="currentYear"></span> SCRATCH_TABS. NO_TRACKING. NO_ACCOUNTS. 100%_CLIENT_SIDE.
       </div>
     </div>
@@ -631,11 +509,43 @@
 
   <script>
     document.getElementById("currentYear").textContent = new Date().getFullYear();
-    const mobileMenuButton = document.getElementById("mobile-menu-button");
-    const mobileMenu = document.getElementById("mobile-menu");
-    const mobileMenuLinks = mobileMenu.querySelectorAll("a");
-    mobileMenuButton.addEventListener("click", () => { mobileMenu.classList.toggle("hidden"); });
-    mobileMenuLinks.forEach((link) => { link.addEventListener("click", () => { mobileMenu.classList.add("hidden"); }); });
+
+    const menu = document.getElementById("mobile-menu");
+    document.getElementById("mobile-menu-button").addEventListener("click", () => menu.classList.toggle("hidden"));
+    menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => menu.classList.add("hidden")));
+
+    // Videos play only while on screen, and never automatically if reduced motion is requested.
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const visible = new Set();
+    const sync = (video) => {
+      if (visible.has(video) && !reducedMotion) video.play().catch(() => {});
+      else video.pause();
+    };
+    const observer = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target);
+      sync(e.target);
+    }), { threshold: 0.5 });
+    document.querySelectorAll("video").forEach((v) => observer.observe(v));
+
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
+    });
   </script>
 </body>
 

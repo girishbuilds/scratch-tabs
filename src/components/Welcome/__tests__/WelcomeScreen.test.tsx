@@ -93,7 +93,7 @@ describe("WelcomeScreen", () => {
     jest.useFakeTimers();
     renderWelcomeScreen();
 
-    fireEvent.click(screen.getByRole("button", { name: /40\+ dev tools/i }));
+    fireEvent.click(screen.getByRole("button", { name: /35\+ dev tools/i }));
     act(() => {
       jest.advanceTimersByTime(50);
     });

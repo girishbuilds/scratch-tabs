@@ -13,6 +13,7 @@ import {
   OpenApiViewModel,
 } from "./openApiTypes";
 import { buildOpenApiDiagnostics } from "./diagnostics";
+import { sampleFromRawSchema } from "./exampleGenerator";
 import { collectLocalRefs, getLocalRefName, resolveLocalRef } from "./refResolver";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -154,6 +155,12 @@ function normalizeSwaggerBody(parameters: unknown[], root: Record<string, unknow
   }];
 }
 
+function withSamples(content: OpenApiMediaContent[], root: Record<string, unknown>): OpenApiMediaContent[] {
+  return content.map((media) =>
+    media.schema === undefined ? media : { ...media, sample: sampleFromRawSchema(root, media.schema) },
+  );
+}
+
 function normalizeResponses(responses: unknown): OpenApiResponse[] {
   if (!isRecord(responses)) return [];
 
@@ -193,12 +200,13 @@ function normalizeOperations(root: Record<string, unknown>, servers: OpenApiServ
       const parameters = operationParameters
         .map((parameter) => normalizeParameter(parameter, root))
         .filter((parameter): parameter is OpenApiParameter => Boolean(parameter));
-      const requestBody = normalizeContent(isRecord(operation.requestBody) ? operation.requestBody.content : undefined);
+      const requestBodyObject = dereferenceLocal(root, operation.requestBody);
+      const requestBody = normalizeContent(isRecord(requestBodyObject) ? requestBodyObject.content : undefined);
       const swaggerBody = requestBody.length > 0 ? [] : normalizeSwaggerBody(operationParameters, root);
       const responses = normalizeResponses(operation.responses);
       const auth = "security" in operation ? normalizeSecurity(operation.security) : globalSecurity;
       const referencedSchemas = Array.from(new Set([
-        ...refsFrom(operation.requestBody),
+        ...refsFrom(requestBodyObject),
         ...refsFrom(operation.responses),
         ...parameters.flatMap((parameter) => refsFrom(parameter.schema)),
       ]));
@@ -216,7 +224,7 @@ function normalizeOperations(root: Record<string, unknown>, servers: OpenApiServ
         auth,
         authInherited: !("security" in operation),
         parameters,
-        requestBody: requestBody.length > 0 ? requestBody : swaggerBody,
+        requestBody: withSamples(requestBody.length > 0 ? requestBody : swaggerBody, root),
         responses,
         referencedSchemas,
       }];

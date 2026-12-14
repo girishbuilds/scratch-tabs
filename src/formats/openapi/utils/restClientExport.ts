@@ -1,5 +1,5 @@
 import { OpenApiOperation, OpenApiServer } from "./openApiTypes";
-import { buildRequestUrl } from "./requestArtifacts";
+import { buildRequestUrl, requestBodyJson } from "./requestArtifacts";
 
 export function buildRestClientRequest(operation: OpenApiOperation, server: OpenApiServer | undefined): string {
   const body = operation.requestBody[0];
@@ -10,7 +10,7 @@ export function buildRestClientRequest(operation: OpenApiOperation, server: Open
   ];
 
   if (body) {
-    lines.push(JSON.stringify(body.example ?? {}, null, 2));
+    lines.push(requestBodyJson(body));
   }
 
   return lines.join("\n");

@@ -55,6 +55,27 @@ h3,
   font-weight: 500;
 }
 
+/* Tailwind 2.2.19 has no emerald palette, so define the shades the pages use. */
+.text-emerald-400 { color: #34d399; }
+.text-emerald-500,
+.hover\:text-emerald-500:hover,
+.group:hover .group-hover\:text-emerald-500 { color: #10b981; }
+.text-emerald-500\/70 { color: rgba(16, 185, 129, 0.7); }
+.text-emerald-500\/50 { color: rgba(16, 185, 129, 0.5); }
+.bg-emerald-500\/20 { background-color: rgba(16, 185, 129, 0.2); }
+.bg-emerald-500\/30 { background-color: rgba(16, 185, 129, 0.3); }
+.border-emerald-500\/30 { border-color: rgba(16, 185, 129, 0.3); }
+.border-emerald-500\/50,
+.hover\:border-emerald-500\/50:hover { border-color: rgba(16, 185, 129, 0.5); }
+.hover\:border-emerald-500:hover { border-color: #10b981; }
+.border-l-emerald-500 { border-left-color: #10b981; }
+.from-emerald-500\/50 {
+  --tw-gradient-from: rgba(16, 185, 129, 0.5);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(16, 185, 129, 0));
+}
+.to-emerald-500 { --tw-gradient-to: #10b981; }
+.to-emerald-500\/50 { --tw-gradient-to: rgba(16, 185, 129, 0.5); }
+
 /* ===== PART 2: Header / Navigation Bar ===== */
 header {
   position: sticky;

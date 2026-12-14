@@ -52,7 +52,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 }) => (
   <button
     onClick={onClick}
-    className="flex items-center gap-1 px-2 py-1 text-xs bg-element hover:bg-element-hover text-main rounded transition-colors"
+    className="flex items-center gap-1 px-2 py-1 text-xs whitespace-nowrap bg-element hover:bg-element-hover text-main rounded transition-colors"
     title={title || label}
   >
     {icon}
@@ -113,6 +113,16 @@ export const EditorActions: React.FC<EditorActionsProps> = ({
   const handleFormat = useCallback(() => {
     executeTransformation(formatJson, "format", true);
   }, [executeTransformation]);
+
+  // Picking an indentation applies it straight away.
+  const handleSelectIndentation = useCallback(
+    (spaces: 2 | 4) => {
+      setIndentation(spaces);
+      setIsIndentDropdownOpen(false);
+      executeTransformation((content) => formatJson(content, spaces), "format");
+    },
+    [executeTransformation]
+  );
 
   const handleMinify = useCallback(() => {
     executeTransformation(minifyJson, "minify");
@@ -229,7 +239,10 @@ export const EditorActions: React.FC<EditorActionsProps> = ({
   }, [editor, openEqualityCheckModal, tabId]);
 
   return (
-    <div className="flex items-center gap-4 p-2 border-b border-base bg-surface-secondary">
+    <div
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 p-2 border-b border-base bg-surface-secondary"
+      data-testid="json-editor-actions"
+    >
       {/* Format Group */}
       <div className="flex items-center gap-1">
         <ActionButton
@@ -251,10 +264,7 @@ export const EditorActions: React.FC<EditorActionsProps> = ({
           {isIndentDropdownOpen && (
             <div className="absolute top-full left-0 mt-1 bg-surface border border-base rounded shadow-lg z-50 min-w-[60px]">
               <button
-                onClick={() => {
-                  setIndentation(2);
-                  setIsIndentDropdownOpen(false);
-                }}
+                onClick={() => handleSelectIndentation(2)}
                 className={`w-full px-3 py-2 text-xs hover:bg-element-hover transition-colors text-left whitespace-nowrap ${
                   indentation === 2 ? "text-info font-medium" : "text-main"
                 }`}
@@ -262,10 +272,7 @@ export const EditorActions: React.FC<EditorActionsProps> = ({
                 2 spaces
               </button>
               <button
-                onClick={() => {
-                  setIndentation(4);
-                  setIsIndentDropdownOpen(false);
-                }}
+                onClick={() => handleSelectIndentation(4)}
                 className={`w-full px-3 py-2 text-xs hover:bg-element-hover transition-colors text-left whitespace-nowrap ${
                   indentation === 4 ? "text-info font-medium" : "text-main"
                 }`}

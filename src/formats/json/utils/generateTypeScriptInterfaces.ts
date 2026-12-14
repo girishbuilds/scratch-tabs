@@ -2,6 +2,8 @@
 export interface TypeScriptInterface {
   interfaceName: string;
   code: string;
+  /** Other generated interfaces this one uses. */
+  references: string[];
 }
 
 type PlainObject = Record<string, unknown>;
@@ -185,9 +187,14 @@ export function generateTypeScriptInterfaces(
       const values = samples.filter((s) => key in s).map((s) => s[key]);
       return analyzeProperty(key, values, samples.length);
     });
+    const references = new Set(
+      properties.flatMap((property) => [...property.nested.keys()].map(toPascalCase)),
+    );
+    references.delete(name);
     interfaces.push({
       interfaceName: name,
       code: `export interface ${name} {\n${formatProperties(properties)}\n}`,
+      references: [...references],
     });
   }
 
@@ -207,12 +214,14 @@ export function generateTypeScriptInterfaces(
       interfaces.push({
         interfaceName: listName,
         code: `export type ${listName} = ${elementName}[];`,
+        references: [elementName],
       });
     } else {
       const element = json.length > 0 ? primitiveType(json[0]) : "any";
       interfaces.push({
         interfaceName: listName,
         code: `export type ${listName} = ${element}[];`,
+        references: [],
       });
     }
   } else if (isPlainObject(json)) {
@@ -224,6 +233,7 @@ export function generateTypeScriptInterfaces(
     interfaces.push({
       interfaceName: "Error",
       code: `// Cannot generate TypeScript interfaces: Root JSON value is not an object or array.`,
+      references: [],
     });
   }
 
@@ -235,12 +245,20 @@ export interface TypeScriptTab {
   title: string;
   content: string;
   language: string;
+  isCombined?: boolean;
+}
+
+/** One interface as a standalone file, importing whatever it uses. */
+function asModule({ code, references }: TypeScriptInterface): string {
+  if (references.length === 0) return code;
+  const imports = references.map((name) => `import type { ${name} } from "./${name}";`);
+  return `${imports.join("\n")}\n\n${code}`;
 }
 
 /**
- * Builds the tabs shown in the code generation modal. When there is more than
- * one interface, the first tab ("All") holds every definition so it can be
- * copied in one go.
+ * Builds the tabs shown in the code generation modal. Each interface tab is a
+ * complete file. When there is more than one, the first tab ("All") holds every
+ * definition together so it can be copied in one go.
  */
 export function buildTypeScriptTabs(
   interfaces: TypeScriptInterface[],
@@ -248,7 +266,7 @@ export function buildTypeScriptTabs(
   const tabs = interfaces.map((iface) => ({
     id: crypto.randomUUID(),
     title: iface.interfaceName,
-    content: iface.code,
+    content: asModule(iface),
     language: "typescript",
   }));
 
@@ -258,6 +276,7 @@ export function buildTypeScriptTabs(
       title: "All",
       content: interfaces.map((iface) => iface.code).join("\n\n"),
       language: "typescript",
+      isCombined: true,
     });
   }
   return tabs;

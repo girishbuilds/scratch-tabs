@@ -15,7 +15,7 @@ describe("DevToolsRow", () => {
   it("opens the full tool selector from the browse button", () => {
     renderRow();
 
-    fireEvent.click(screen.getByRole("button", { name: /40\+ dev tools/i }));
+    fireEvent.click(screen.getByRole("button", { name: /35\+ dev tools/i }));
 
     expect(onBrowseAll).toHaveBeenCalledTimes(1);
     expect(onSelectTool).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe("DevToolsRow", () => {
   it("does not nest buttons inside the browse button", () => {
     renderRow();
 
-    const browse = screen.getByRole("button", { name: /40\+ dev tools/i });
+    const browse = screen.getByRole("button", { name: /35\+ dev tools/i });
     expect(within(browse).queryAllByRole("button")).toHaveLength(0);
   });
 });

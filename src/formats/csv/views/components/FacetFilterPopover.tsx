@@ -14,6 +14,8 @@ interface FacetFilterPopoverProps {
   position: { x: number; y: number };
 }
 
+const EDGE_GAP = 8;
+
 /**
  * Excel-style checkbox list of distinct values for one column with live
  * counts. Selecting every listed value clears the facet filter.
@@ -26,6 +28,20 @@ export const FacetFilterPopover: React.FC<FacetFilterPopoverProps> = ({
   onClose,
   position,
 }) => {
+  // Opens at the click, then shifts as needed to stay inside the window.
+  const popoverRef = React.useRef<HTMLDivElement>(null);
+  const [placed, setPlaced] = React.useState(position);
+  React.useLayoutEffect(() => {
+    const popover = popoverRef.current;
+    if (!popover) return;
+    const fit = (start: number, size: number, limit: number) =>
+      Math.max(EDGE_GAP, Math.min(start, limit - size - EDGE_GAP));
+    setPlaced({
+      x: fit(position.x, popover.offsetWidth, window.innerWidth),
+      y: fit(position.y, popover.offsetHeight, window.innerHeight),
+    });
+  }, [position.x, position.y, values.length]);
+
   const selected = React.useMemo(
     () =>
       new Set(
@@ -56,9 +72,10 @@ export const FacetFilterPopover: React.FC<FacetFilterPopoverProps> = ({
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
       <div
+        ref={popoverRef}
         data-testid="facet-popover"
         className="fixed bg-surface border border-base rounded-lg shadow-xl z-50 w-64 flex flex-col max-h-72"
-        style={{ left: position.x, top: position.y }}
+        style={{ left: placed.x, top: placed.y }}
         role="dialog"
         aria-label={`Filter ${column.name} by value`}
       >

@@ -15,12 +15,39 @@ export interface Release {
   categories: ReleaseCategory[];
 }
 
-export const APP_VERSION = '1.55.0';
+export const APP_VERSION = '1.56.0';
 
 export const RELEASES: Release[] = [
   {
-    "version": "1.55.0",
+    "version": "1.56.0",
     "type": "latest",
+    "date": "2026-12-14",
+    "headline": "Bug Fixes and a New Website",
+    "summary": "Fixes for pasted logs, CSV, JSON, OpenAPI and the canvas.",
+    "categories": [
+      {
+        "name": "Bug Fixes",
+        "changes": [
+          "**Logs:** Timestamped logs are now recognized as logs. Pasting them no longer changes the text",
+          "**CSV:** Columns fit their content and the value filter stays on screen",
+          "**JSON:** Generated TypeScript and Python files include imports. You can download them all at once",
+          "**OpenAPI:** Request bodies that use $ref are now filled in",
+          "**Canvas:** Two-finger trackpad scrolling now pans the canvas",
+          "**Toolbars:** JSON and SVG toolbars are no longer cut off"
+        ]
+      },
+      {
+        "name": "Website",
+        "changes": [
+          "**Home page:** Rebuilt as one page with demos of smart views and pipelines",
+          "**Dev tools page:** Now lists every tool"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.55.0",
+    "type": "release",
     "date": "2026-11-13",
     "headline": "Security and Stability Fixes",
     "summary": "Security fixes, safer tab and workspace handling, and a new pipeline operation.",

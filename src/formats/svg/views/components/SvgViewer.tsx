@@ -474,15 +474,15 @@ export const SvgViewer: React.FC<SmartViewProps> = ({
     <div className="h-full flex flex-col bg-canvas">
       {/* Toolbar */}
       <div className="flex-shrink-0 bg-surface-secondary border-b border-base p-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <h3 className="text-sm font-medium text-main flex items-center">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h3 className="text-sm font-medium text-main flex items-center whitespace-nowrap">
               <Eye size={16} className="mr-2" />
               SVG Preview
             </h3>
 
             {/* SVG Stats */}
-            <div className="flex items-center space-x-3 text-xs text-secondary">
+            <div className="flex flex-wrap items-center gap-x-3 text-xs text-secondary whitespace-nowrap">
               <span>{svgStats.elements} elements</span>
               <span>{svgStats.paths} paths</span>
               <span>{formatFileSize(svgStats.size)}</span>
@@ -494,7 +494,7 @@ export const SvgViewer: React.FC<SmartViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Zoom Controls */}
             <div className="flex items-center space-x-1 bg-element rounded-md p-1">
               <button

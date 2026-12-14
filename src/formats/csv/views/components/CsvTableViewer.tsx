@@ -39,6 +39,7 @@ import { CsvSnapshotsPanel } from "./CsvSnapshotsPanel";
 import { CsvAddColumnsPanel } from "./CsvAddColumnsPanel";
 import { useColumnSourceTabs } from "../hooks/useColumnSourceTabs";
 import { FacetFilterPopover } from "./FacetFilterPopover";
+import { estimateColumnWidth } from "../utils/columnWidth";
 import { CsvFilterPresetsPanel } from "./CsvFilterPresetsPanel";
 import { computeFacetCounts } from "../utils/facets";
 import {
@@ -1514,35 +1515,16 @@ export const CsvTableViewer: React.FC<SmartViewProps> = ({
         widths.push("80px");
       } else {
         // Data columns - sample content to determine width
-        let maxWidth = header.column.columnDef.header?.toString().length || 0;
-
-        // Sample rows to find max content width
-        for (let i = 0; i < sampleSize; i++) {
-          const row = rows[i];
-          if (row) {
-            const cell = row.getVisibleCells()[colIndex];
-            if (cell) {
-              const cellValue = cell.getValue();
-              const cellText = cellValue?.toString() || "";
-              maxWidth = Math.max(maxWidth, cellText.length);
-            }
-          }
-        }
-
-        // Convert character count to approximate pixel width
-        // Average character width ~8px + padding
-        const minWidth = 60;
-        const maxWidthPx = 300; // Cap at 300px
-        const calculatedWidth = Math.min(
-          Math.max(minWidth, maxWidth * 8 + 16),
-          maxWidthPx,
-        );
-        widths.push(`${calculatedWidth}px`);
+        const values = rows
+          .slice(0, sampleSize)
+          .map((row) => row.getVisibleCells()[colIndex]?.getValue()?.toString() ?? "");
+        const name = columns.find((column) => column.id === header.id)?.name ?? "";
+        widths.push(`${estimateColumnWidth(name, values)}px`);
       }
     });
 
     return widths;
-  }, [table, csvData]); // Depend on csvData to recalculate when data changes
+  }, [table, csvData, columns]); // Depend on csvData to recalculate when data changes
 
   const gridTemplateColumns = columnWidths.join(" ");
 

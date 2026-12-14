@@ -208,7 +208,7 @@ const EndpointDetail: React.FC<{
                 </div>
                 {(body.example !== undefined || body.schema !== undefined) && (
                   <pre className="mt-2 max-h-48 overflow-auto rounded border border-base bg-surface p-2 text-xs text-main custom-scrollbar">
-                    {JSON.stringify(body.example ?? body.schema, null, 2)}
+                    {JSON.stringify(body.example ?? body.sample, null, 2)}
                   </pre>
                 )}
               </div>

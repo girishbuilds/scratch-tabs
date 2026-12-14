@@ -30,7 +30,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Utility Belt | 40+ Standalone Developer Tools</title>
+  <title>The Utility Belt | 35+ Standalone Developer Tools</title>
   <meta name="description"
     content="A comprehensive arsenal of offline developer tools: JWT, Regex, REST, GraphQL, OpenMetrics, SSH keys, TOTP, Hex Viewer, Clipboard, Passwords, UUIDs, and more. No context-switching required." />
   <meta name="keywords"
@@ -39,7 +39,7 @@
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://scratchtabs.com/tablets.html" />
-  <meta property="og:title" content="The Utility Belt | 30+ Standalone Developer Tools" />
+  <meta property="og:title" content="The Utility Belt | 35+ Standalone Developer Tools" />
   <meta property="og:description"
     content="A comprehensive arsenal of offline developer tools: JWT, REST, GraphQL, OpenMetrics, SSH keys, TOTP, Hex Viewer, Clipboard, Passwords, UUIDs, and more. No context-switching required." />
   <meta property="og:image" content="https://scratchtabs.b-cdn.net/og-image.png" />
@@ -47,7 +47,7 @@
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content="https://scratchtabs.com/tablets.html" />
-  <meta property="twitter:title" content="The Utility Belt | 40+ Standalone Developer Tools" />
+  <meta property="twitter:title" content="The Utility Belt | 35+ Standalone Developer Tools" />
   <meta property="twitter:description"
     content="A comprehensive arsenal of offline developer tools: JWT, REST, GraphQL, OpenMetrics, SSH keys, TOTP, Hex Viewer, Clipboard, Passwords, UUIDs, and more. No context-switching required." />
   <meta property="twitter:image" content="https://scratchtabs.b-cdn.net/og-image.png" />
@@ -56,7 +56,7 @@
   <link rel="icon" href="https://scratchtabs.b-cdn.net/favicon.svg" type="image/svg+xml" />
   <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
   <link
-    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -65,43 +65,31 @@
   <header class="py-4 px-6 sticky top-0 z-50">
     <div class="container mx-auto flex justify-between items-center">
       <a href="index.html" class="flex items-center space-x-2">
-        <img src="https://scratchtabs.b-cdn.net/favicon-gray.svg" alt="Scratch Tabs Logo" class="logo-size" />
+        <img src="img/favicon-gray.svg" alt="" class="logo-size" />
         <span class="text-xl sm:text-2xl font-bold text-white font-mono">SCRATCH_TABS</span>
       </a>
-      <nav class="hidden md:flex items-center space-x-6">
-        <a href="features.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">FEATURES</a>
-        <a href="tablets.html"
-          class="text-xs font-mono text-emerald-500 transition-colors uppercase tracking-tighter">DEV TOOLS</a>
-        <a href="changelog.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">CHANGELOG</a>
-        <a href="index.html#tech-specs"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">PRIVACY</a>
-        <a href="faq.html"
-          class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors uppercase tracking-tighter">FAQ</a>
+      <nav class="hidden lg:flex items-center space-x-6">
+        <a href="index.html#smart-views" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">SMART VIEWS</a>
+        <a href="index.html#pipelines" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">PIPELINES</a>
+        <a aria-current="page" href="tablets.html" class="text-xs font-mono text-emerald-500 transition-colors tracking-tighter">DEV TOOLS</a>
+        <a href="index.html#privacy" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">PRIVACY</a>
+        <a href="changelog.html" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">CHANGELOG</a>
+        <a href="faq.html" class="text-xs font-mono text-gray-500 hover:text-emerald-500 transition-colors tracking-tighter">FAQ</a>
       </nav>
       <div class="flex items-center space-x-2">
-        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xs">
-          <span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span>
-        </a>
-        <button id="mobile-menu-button" class="md:hidden p-2 text-gray-500 hover:text-emerald-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-          </svg>
+        <a href="https://app.scratchtabs.com" target="_blank" class="terminal-button text-xs"><span class="text-gray-500 mr-2">$</span> launch_app<span class="cursor-blink">|</span></a>
+        <button id="mobile-menu-button" class="lg:hidden p-2 text-gray-500 hover:text-emerald-500" aria-label="Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
     </div>
-    <div id="mobile-menu" class="hidden md:hidden mt-4 border-t border-gray-800 pt-4 pb-4 px-6 bg-black">
-      <a href="features.html"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">FEATURES</a>
-      <a href="tablets.html"
-        class="block py-2 text-xs font-mono text-emerald-500 uppercase tracking-tighter">DEV TOOLS</a>
-      <a href="changelog.html"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">CHANGELOG</a>
-      <a href="index.html#tech-specs"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">PRIVACY</a>
-      <a href="faq.html"
-        class="block py-2 text-xs font-mono text-gray-500 hover:text-emerald-500 uppercase tracking-tighter">FAQ</a>
+    <div id="mobile-menu" class="hidden lg:hidden mt-4 border-t border-gray-800 pt-4 pb-4">
+      <a href="index.html#smart-views" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">SMART VIEWS</a>
+      <a href="index.html#pipelines" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">PIPELINES</a>
+      <a aria-current="page" href="tablets.html" class="block py-2 px-4 text-xs font-mono text-emerald-500">DEV TOOLS</a>
+      <a href="index.html#privacy" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">PRIVACY</a>
+      <a href="changelog.html" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">CHANGELOG</a>
+      <a href="faq.html" class="block py-2 px-4 text-xs font-mono text-gray-500 hover:text-emerald-500">FAQ</a>
     </div>
   </header>
 
@@ -123,181 +111,9 @@
     </div>
   </section>
 
-  <!-- TABLETS VS SMART VIEWS -->
-  <section class="py-10 border-b border-gray-800 bg-gray-900/20">
-    <div class="container mx-auto px-6">
-      <div class="max-w-4xl mx-auto">
-        <div class="section-tag mb-6">
-          <span>[CLARIFICATION] // TABLETS_VS_SMART_VIEWS</span>
-        </div>
-        <h2 class="text-2xl md:text-3xl font-mono text-white mb-6">What's the Difference?</h2>
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="card-sharp p-6 border-emerald-500/30">
-            <h3 class="text-emerald-500 font-mono text-sm mb-3">// Tablets (This Page)</h3>
-            <p class="text-gray-400 text-sm mb-4">Standalone tools for <strong class="text-white">generating, inspecting, calculating, testing, or managing</strong>. Open directly or launch from relevant editor content.</p>
-            <ul class="text-gray-500 text-xs space-y-1">
-              <li>-> Generate a UUID</li>
-              <li>-> Test a regex pattern</li>
-              <li>-> Decode a JWT</li>
-              <li>-> Generate SSH keys or TOTP codes</li>
-              <li>-> Inspect metrics, bytes, URLs, and commands</li>
-            </ul>
-          </div>
-          <div class="card-sharp p-6">
-            <h3 class="text-gray-400 font-mono text-sm mb-3">// Smart Views <a href="features.html" class="hover:text-emerald-500 transition-colors">(Features Page →)</a></h3>
-            <p class="text-gray-400 text-sm mb-4">Specialized views that <strong class="text-white">activate when you paste content</strong>. They understand your data structure.</p>
-            <ul class="text-gray-500 text-xs space-y-1">
-              <li>-> Paste JSON -> Tree explorer</li>
-              <li>-> Paste CSV -> Spreadsheet view</li>
-              <li>-> Paste XML -> Structure tree + XPath workbench</li>
-              <li>-> Paste Markdown -> Live preview</li>
-              <li>-> Paste OpenAPI -> Endpoint explorer</li>
-              <li>-> Paste diff -> Side-by-side comparison</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- THE TABLET CATALOG -->
+  <!-- TOOL CATALOG -->
   <section class="py-16">
     <div class="container mx-auto px-6">
-
-      <!-- BENTO GRID: Featured Tablets -->
-      <div class="mb-16">
-        <div class="section-tag mb-6">
-          <span>[FEATURED] // MOST_USED_TABLETS</span>
-        </div>
-        <div class="bento-grid">
-          <!-- JWT Toolkit - Large Card -->
-          <div class="card-sharp p-5 lg:col-span-2 flex flex-col">
-            <div class="flex justify-between items-start mb-3">
-              <h3 class="text-emerald-500 font-mono text-xs">// Security & Auth</h3>
-              <span class="text-gray-700 font-mono text-xs">jwt_toolkit</span>
-            </div>
-            <h4 class="text-white font-bold text-xl mb-2">JWT Toolkit</h4>
-            <p class="text-gray-400 text-sm mb-4">Decode, verify signatures with public keys or secrets, and sign new tokens - all securely within your browser. No tokens ever leave your machine.</p>
-            <div class="flex flex-wrap gap-2 mb-4">
-              <span class="keyword-badge">decode</span>
-              <span class="keyword-badge">verify</span>
-              <span class="keyword-badge">sign</span>
-              <span class="keyword-badge">HS256</span>
-              <span class="keyword-badge">RS256</span>
-            </div>
-            <img src="https://scratchtabs.b-cdn.net/tablet-jwt.png" alt="JWT Toolkit interface" class="w-full h-auto max-h-48 border border-gray-800 cursor-pointer hover:border-emerald-500 transition-colors object-cover mt-auto" onclick="openModal(this.src)">
-          </div>
-
-          <!-- Regex Tester - Large Card -->
-          <div class="card-sharp p-5 lg:col-span-2 flex flex-col">
-            <div class="flex justify-between items-start mb-3">
-              <h3 class="text-emerald-500 font-mono text-xs">// Pattern Testing</h3>
-              <span class="text-gray-700 font-mono text-xs">regex_tester</span>
-            </div>
-            <h4 class="text-white font-bold text-xl mb-2">Regex Tester</h4>
-            <p class="text-gray-400 text-sm mb-4">Live pattern matching with detailed match explanations, capture group visualization, and flag toggles. Stop guessing if your regex works.</p>
-            <div class="flex flex-wrap gap-2 mb-4">
-              <span class="keyword-badge">live highlight</span>
-              <span class="keyword-badge">capture groups</span>
-              <span class="keyword-badge">flags</span>
-              <span class="keyword-badge">explain</span>
-            </div>
-            <img src="https://scratchtabs.b-cdn.net/tablet-regex.png" alt="Regex tester with live highlighting" class="w-full h-auto max-h-48 border border-gray-800 cursor-pointer hover:border-emerald-500 transition-colors object-cover mt-auto" onclick="openModal(this.src)">
-          </div>
-
-          <!-- REST Client -->
-          <div class="card-sharp p-5 lg:col-span-2 flex flex-col">
-            <div class="flex justify-between items-start mb-3">
-              <h3 class="text-emerald-500 font-mono text-xs">// API Testing</h3>
-              <span class="text-gray-700 font-mono text-xs">rest_client</span>
-            </div>
-            <h4 class="text-white font-bold text-xl mb-2">REST Client</h4>
-            <p class="text-gray-400 text-sm mb-4">Make HTTP requests directly from your browser. Perfect for testing CORS-enabled APIs, webhooks, or local dev servers.</p>
-            <div class="flex flex-wrap gap-2 mb-4">
-              <span class="keyword-badge">GET</span>
-              <span class="keyword-badge">POST</span>
-              <span class="keyword-badge">headers</span>
-              <span class="keyword-badge">cURL import</span>
-            </div>
-            <img src="https://scratchtabs.b-cdn.net/layer-02-rest.png" alt="REST Client interface" class="w-full h-auto max-h-48 border border-gray-800 cursor-pointer hover:border-emerald-500 transition-colors object-cover mt-auto" onclick="openModal(this.src)">
-          </div>
-
-          <!-- SQL Sandbox - Large Card -->
-          <div class="card-sharp p-5 lg:col-span-2 flex flex-col">
-            <div class="flex justify-between items-start mb-3">
-              <h3 class="text-emerald-500 font-mono text-xs">// Data Exploration</h3>
-              <span class="text-gray-700 font-mono text-xs">sql_sandbox<span class="new-badge">New</span></span>
-            </div>
-            <h4 class="text-white font-bold text-xl mb-2">SQL Sandbox</h4>
-            <p class="text-gray-400 text-sm mb-4">Query local CSV, TSV, JSON, NDJSON, and Parquet files with DuckDB WASM - entirely in the browser. Import files or paste data, run SQL with JOINs and aggregations, inspect schemas, and export results as CSV or JSON.</p>
-            <div class="flex flex-wrap gap-2 mt-auto">
-              <span class="keyword-badge">duckdb</span>
-              <span class="keyword-badge">sql</span>
-              <span class="keyword-badge">csv</span>
-              <span class="keyword-badge">parquet</span>
-              <span class="keyword-badge">offline</span>
-            </div>
-          </div>
-
-          <!-- Quick Access Cards -->
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">Password Gen</span>
-              <p class="text-gray-600 text-xs">Secure random passwords</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">UUID Gen</span>
-              <p class="text-gray-600 text-xs">v1 and v4 UUIDs</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">Base64</span>
-              <p class="text-gray-600 text-xs">Encode/decode data</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">Checksum</span>
-              <p class="text-gray-600 text-xs">MD5, SHA-256, SHA-512</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">URL Parser</span>
-              <p class="text-gray-600 text-xs">Deconstruct any URL</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">SSH Keygen</span>
-              <p class="text-gray-600 text-xs">Ed25519, RSA, ECDSA</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">TOTP 2FA</span>
-              <p class="text-gray-600 text-xs">Offline authenticator</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-          <div class="card-sharp p-4 flex items-center justify-between">
-            <div>
-              <span class="text-white text-sm font-mono">Hex Viewer</span>
-              <p class="text-gray-600 text-xs">Binary inspector</p>
-            </div>
-            <span class="text-emerald-500 text-xs">-></span>
-          </div>
-        </div>
-      </div>
 
       <!-- CATEGORY: Security & Inspection -->
       <div class="mb-16">
@@ -307,7 +123,16 @@
         <p class="text-gray-400 max-w-4xl mb-8 text-lg">Inspect tokens, keys, bytes, secrets, and integrity checks without sending sensitive material anywhere.</p>
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">SSH Key Generator<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">JWT Toolkit</h3>
+            <p class="text-gray-400 text-sm mb-4">Decode, verify signatures with public keys or secrets, and sign new tokens - all within your browser. No tokens ever leave your machine.</p>
+            <div class="mt-auto pt-4 flex flex-wrap gap-2">
+              <span class="keyword-badge">decode</span>
+              <span class="keyword-badge">verify</span>
+              <span class="keyword-badge">sign</span>
+            </div>
+          </div>
+          <div class="card-sharp p-6 flex flex-col">
+            <h3 class="text-xl font-bold text-white mb-2">SSH Key Generator</h3>
             <p class="text-gray-400 text-sm mb-4">Generate Ed25519, RSA, and ECDSA key pairs, inspect fingerprints, derive public keys, and validate matching pairs offline.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">ssh</span>
@@ -316,7 +141,7 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">TOTP 2FA Generator<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">TOTP 2FA Generator</h3>
             <p class="text-gray-400 text-sm mb-4">Create and verify time-based one-time passwords with otpauth URI import and SHA1/256/512 support.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">totp</span>
@@ -361,7 +186,7 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">Webhook HMAC Verifier<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Webhook HMAC Verifier</h3>
             <p class="text-gray-400 text-sm mb-4">Validate GitHub, Stripe, Slack, Twilio, Shopify, and Standard Webhooks signatures locally. Inspect canonical payloads, replay diagnostics, and generate safe redacted reports — no secrets leave your browser.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">webhook</span>
@@ -370,12 +195,21 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">Secret Scanner<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Secret Scanner</h3>
             <p class="text-gray-400 text-sm mb-4">Detect API keys, tokens, private keys, and credentials in logs, diffs, and config files. Redacts findings and generates safe reports — entirely offline.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">secrets</span>
               <span class="keyword-badge">credentials</span>
               <span class="keyword-badge">redaction</span>
+            </div>
+          </div>
+          <div class="card-sharp p-6 flex flex-col">
+            <h3 class="text-xl font-bold text-white mb-2">Archive Inspector</h3>
+            <p class="text-gray-400 text-sm mb-4">Look inside ZIP, JAR, APK, DOCX, EPUB and other ZIP-format archives without uploading or extracting them elsewhere.</p>
+            <div class="mt-auto pt-4 flex flex-wrap gap-2">
+              <span class="keyword-badge">zip</span>
+              <span class="keyword-badge">jar</span>
+              <span class="keyword-badge">apk</span>
             </div>
           </div>
         </div>
@@ -388,6 +222,15 @@
         </div>
         <p class="text-gray-400 max-w-4xl mb-8 text-lg">Explore APIs, queries, metrics, and network-adjacent data without leaving the browser workspace.</p>
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="card-sharp p-6 flex flex-col">
+            <h3 class="text-xl font-bold text-white mb-2">REST Client</h3>
+            <p class="text-gray-400 text-sm mb-4">Make HTTP requests directly from your browser. Good for testing CORS-enabled APIs, webhooks, or local dev servers.</p>
+            <div class="mt-auto pt-4 flex flex-wrap gap-2">
+              <span class="keyword-badge">rest</span>
+              <span class="keyword-badge">headers</span>
+              <span class="keyword-badge">cURL import</span>
+            </div>
+          </div>
           <div class="card-sharp p-6 flex flex-col">
             <h3 class="text-xl font-bold text-white mb-2">GraphQL Client</h3>
             <p class="text-gray-400 text-sm mb-4">Explore schemas and execute GraphQL queries, mutations, and subscriptions from a focused playground.</p>
@@ -408,7 +251,7 @@
           </div>
           <div class="card-sharp p-6 flex flex-col">
             <h3 class="text-xl font-bold text-white mb-2">IP Details</h3>
-            <p class="text-gray-400 text-sm mb-4">Look up IP address details, network metadata, geolocation, and ISP information from a dedicated utility.</p>
+            <p class="text-gray-400 text-sm mb-4">Look up IP address details, network metadata, geolocation, and ISP information. Uses the external services ipify and ipapi.co.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">ip</span>
               <span class="keyword-badge">network</span>
@@ -417,7 +260,7 @@
           </div>
           <div class="card-sharp p-6 flex flex-col">
             <h3 class="text-xl font-bold text-white mb-2">Temp Email</h3>
-            <p class="text-gray-400 text-sm mb-4">Generate disposable email addresses for testing sign-up flows, verification codes, and privacy-sensitive workflows.</p>
+            <p class="text-gray-400 text-sm mb-4">Generate disposable email addresses for testing sign-up flows and verification codes. Mail is handled by the external Guerrilla Mail service.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">email</span>
               <span class="keyword-badge">temporary</span>
@@ -488,6 +331,15 @@
               <span class="keyword-badge">breaks</span>
             </div>
           </div>
+          <div class="card-sharp p-6 flex flex-col">
+            <h3 class="text-xl font-bold text-white mb-2">Spin the Wheel</h3>
+            <p class="text-gray-400 text-sm mb-4">Pick a name, run a raffle, or settle a decision with a spinning wheel that keeps a history of results.</p>
+            <div class="mt-auto pt-4 flex flex-wrap gap-2">
+              <span class="keyword-badge">random</span>
+              <span class="keyword-badge">picker</span>
+              <span class="keyword-badge">raffle</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -499,7 +351,16 @@
         <p class="text-gray-400 max-w-4xl mb-8 text-lg">Convert, verify, and transform data between formats.</p>
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">SQL Sandbox<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Regex Tester</h3>
+            <p class="text-gray-400 text-sm mb-4">Live pattern matching with match explanations, capture group visualization, and flag toggles.</p>
+            <div class="mt-auto pt-4 flex flex-wrap gap-2">
+              <span class="keyword-badge">regex</span>
+              <span class="keyword-badge">capture groups</span>
+              <span class="keyword-badge">flags</span>
+            </div>
+          </div>
+          <div class="card-sharp p-6 flex flex-col">
+            <h3 class="text-xl font-bold text-white mb-2">SQL Sandbox</h3>
             <p class="text-gray-400 text-sm mb-4">Query CSV, TSV, JSON, NDJSON, and Parquet data with DuckDB WASM. Import multiple sources as named tables, write SQL with JOINs and window functions, and export results - all offline.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">sql</span>
@@ -526,7 +387,7 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">Checksum Calculator<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Checksum Calculator</h3>
             <p class="text-gray-400 text-sm mb-4">Generate and verify file integrity. Calculates MD5, SHA-1, SHA-256, and SHA-512 hashes locally.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">hash</span>
@@ -544,7 +405,7 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">DateTime Converter<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">DateTime Converter</h3>
             <p class="text-gray-400 text-sm mb-4">Parse, format, and convert dates across timezones. Debug timestamp issues with epoch conversion.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">date</span>
@@ -553,12 +414,21 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">Word Count<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Word Count</h3>
             <p class="text-gray-400 text-sm mb-4">Analyze text with word count, character count, reading time, and readability scores.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">word count</span>
               <span class="keyword-badge">readability</span>
               <span class="keyword-badge">stats</span>
+            </div>
+          </div>
+          <div class="card-sharp p-6 flex flex-col">
+            <h3 class="text-xl font-bold text-white mb-2">Data Reconcile</h3>
+            <p class="text-gray-400 text-sm mb-4">Find matching and missing rows between two tabs, with CSV key-column matching.</p>
+            <div class="mt-auto pt-4 flex flex-wrap gap-2">
+              <span class="keyword-badge">compare</span>
+              <span class="keyword-badge">csv</span>
+              <span class="keyword-badge">diff</span>
             </div>
           </div>
         </div>
@@ -590,7 +460,7 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">Lorem Ipsum<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Lorem Ipsum</h3>
             <p class="text-gray-400 text-sm mb-4">Generate placeholder text with customizable options for paragraphs, sentences, or words.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">lorem ipsum</span>
@@ -599,7 +469,7 @@
             </div>
           </div>
           <div class="card-sharp p-6 flex flex-col">
-            <h3 class="text-xl font-bold text-white mb-2">Colour Palette<span class="new-badge">New</span></h3>
+            <h3 class="text-xl font-bold text-white mb-2">Colour Palette</h3>
             <p class="text-gray-400 text-sm mb-4">Create and export colour palettes with a live UI preview. Export to CSS, Tailwind, or JSON.</p>
             <div class="mt-auto pt-4 flex flex-wrap gap-2">
               <span class="keyword-badge">colour</span>
@@ -631,36 +501,6 @@
     </div>
   </section>
 
-  <!-- EXPLORE MORE -->
-  <section class="py-16 md:py-24 border-t border-gray-800">
-    <div class="container mx-auto px-6">
-      <div class="text-center mb-12">
-        <h2 class="text-3xl md:text-4xl font-mono text-white mb-4">Explore the Platform</h2>
-        <p class="text-gray-400 text-lg max-w-2xl mx-auto">
-          Tablets are just one part of Scratch Tabs. Discover the full platform.
-        </p>
-      </div>
-      <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-        <a href="features.html" class="card-sharp p-8 block group">
-          <div class="flex justify-between items-start mb-4">
-            <span class="text-gray-600 group-hover:text-emerald-500 transition-colors">&lt;-</span>
-            <h3 class="text-emerald-500 font-mono text-sm">// THE_WORKBENCH</h3>
-          </div>
-          <h4 class="text-white font-bold text-xl mb-2">The Intelligent Workbench</h4>
-          <p class="text-gray-400 text-sm">Monaco editor, Smart Views for JSON, CSV, XML, OpenAPI, HAR, PEM, dotenv, YAML, TOML, SVG, logs, Split View, Diff Engine, and workspace management.</p>
-        </a>
-        <a href="changelog.html" class="card-sharp p-8 block group">
-          <div class="flex justify-between items-start mb-4">
-            <h3 class="text-emerald-500 font-mono text-sm">// THE_CHANGELOG</h3>
-            <span class="text-gray-600 group-hover:text-emerald-500 transition-colors">-></span>
-          </div>
-          <h4 class="text-white font-bold text-xl mb-2">Updates & Evolution</h4>
-          <p class="text-gray-400 text-sm">See what's new, what's improved, and what's coming next in Scratch Tabs.</p>
-        </a>
-      </div>
-    </div>
-  </section>
-
   <!-- Final CTA -->
   <section class="py-20 border-t border-gray-800">
     <div class="container mx-auto px-6 text-center">
@@ -678,34 +518,26 @@
     <div class="container mx-auto px-6">
       <div class="flex flex-col md:flex-row justify-between items-center gap-8">
         <div class="flex items-center space-x-3">
-          <img src="https://scratchtabs.b-cdn.net/favicon-gray.svg" alt="Scratch Tabs" class="logo-size" />
-          <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.55.0</span>
+          <img src="img/favicon-gray.svg" alt="" class="logo-size" />
+          <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.56.0</span>
         </div>
-
-        <div class="flex space-x-8">
-          <a href="https://github.com/girishbuilds/scratch-tabs/issues" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">GITHUB_ISSUES</a>
-          <a href="https://discord.gg/HwsfpTzMVS" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">DISCORD</a>
-          <a href="https://ko-fi.com/scratchtabs" target="_blank"
-            class="text-gray-500 hover:text-emerald-500 font-mono text-xs">KO-FI</a>
+        <div class="flex flex-wrap justify-center gap-6 font-mono text-xs">
+          <a href="tablets.html" class="text-gray-500 hover:text-emerald-500">DEV_TOOLS</a>
+          <a href="faq.html" class="text-gray-500 hover:text-emerald-500">FAQ</a>
+          <a href="changelog.html" class="text-gray-500 hover:text-emerald-500">CHANGELOG</a>
+          <a href="https://github.com/girishbuilds/scratch-tabs/issues" target="_blank" class="text-gray-500 hover:text-emerald-500">GITHUB_ISSUES</a>
+          <a href="https://discord.gg/HwsfpTzMVS" target="_blank" class="text-gray-500 hover:text-emerald-500">DISCORD</a>
+          <a href="https://ko-fi.com/scratchtabs" target="_blank" class="text-gray-500 hover:text-emerald-500">KO-FI</a>
         </div>
-
       </div>
-      <div class="mt-8 text-center text-gray-700 text-[10px] font-mono">
+      <div class="mt-8 text-center text-gray-700 text-xs font-mono">
         &copy; <span id="currentYear"></span> SCRATCH_TABS. NO_TRACKING. NO_ACCOUNTS. 100%_CLIENT_SIDE.
       </div>
     </div>
   </footer>
 
-  <!-- Image Modal -->
-  <div id="imgModal" class="img-modal" onclick="this.classList.remove('active')">
-    <img src="" alt="">
-  </div>
-
   <script>
     document.getElementById("currentYear").textContent = new Date().getFullYear();
-    function openModal(src) { const m = document.getElementById('imgModal'); m.querySelector('img').src = src; m.classList.add('active'); }
     const mobileMenuButton = document.getElementById("mobile-menu-button");
     const mobileMenu = document.getElementById("mobile-menu");
     mobileMenuButton.addEventListener("click", () => {
