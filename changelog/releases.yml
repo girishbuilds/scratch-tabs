@@ -3,8 +3,29 @@ config:
   max_versions: 100  # Maximum number of versions to display
 
 releases:
-  - version: "1.55.0"
+  - version: "1.56.0"
     type: "latest"
+    draft: false
+    date: "2026-12-14"
+    headline: "Bug Fixes and a New Website"
+    summary: "Fixes for pasted logs, CSV, JSON, OpenAPI and the canvas."
+    description: "Pasted logs are no longer reformatted. The website is also rebuilt as a single page with short demo videos."
+    categories:
+      - name: "Bug Fixes"
+        changes:
+          - "**Logs:** Timestamped logs are now recognized as logs. Pasting them no longer changes the text"
+          - "**CSV:** Columns fit their content and the value filter stays on screen"
+          - "**JSON:** Generated TypeScript and Python files include imports. You can download them all at once"
+          - "**OpenAPI:** Request bodies that use $ref are now filled in"
+          - "**Canvas:** Two-finger trackpad scrolling now pans the canvas"
+          - "**Toolbars:** JSON and SVG toolbars are no longer cut off"
+      - name: "Website"
+        changes:
+          - "**Home page:** Rebuilt as one page with demos of smart views and pipelines"
+          - "**Dev tools page:** Now lists every tool"
+
+  - version: "1.55.0"
+    type: "release"
     draft: false
     date: "2026-11-13"
     headline: "Security and Stability Fixes"

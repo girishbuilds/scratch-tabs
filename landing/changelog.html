@@ -118,33 +118,48 @@
     <div class="container mx-auto px-6">
       <div class="max-w-4xl mx-auto">
 
-        <!-- Version 1.55.0 -->
+        <!-- Version 1.56.0 -->
         <div class="changelog-entry latest">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
             <div class="flex items-center gap-3">
-              <h2 class="text-2xl font-bold text-white">V1.55.0</h2>
+              <h2 class="text-2xl font-bold text-white">V1.56.0</h2>
               <span class="badge latest">LATEST</span>
             </div>
-            <span class="text-gray-500 text-xs font-mono">11/13/2026</span>
+            <span class="text-gray-500 text-xs font-mono">12/14/2026</span>
           </div>
-          <h3 class="text-lg font-bold text-emerald-500 mb-4 font-mono">SECURITY AND STABILITY FIXES</h3>
+          <h3 class="text-lg font-bold text-emerald-500 mb-4 font-mono">BUG FIXES AND A NEW WEBSITE</h3>
           <div class="changelog-content text-gray-400 text-sm leading-relaxed">
-            <p class="mb-4">HTML and SVG previews are now sanitized, and many cases where tabs or workspaces ended up in the wrong state after a reload are fixed. Pipelines also get a Remove Characters operation and more accurate output in several existing ones.</p>
-
-            <h4 class="text-white text-xs font-mono uppercase tracking-widest mb-3"># new_features</h4>
-            <ul class="space-y-2 mb-6">
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Remove Characters:</strong> A new pipeline operation that removes a set number of characters from the start, the end or both ends of each line</span></li>
-            </ul>
+            <p class="mb-4">Pasted logs are no longer reformatted. The website is also rebuilt as a single page with short demo videos.</p>
 
             <h4 class="text-white text-xs font-mono uppercase tracking-widest mb-3"># bug_fixes</h4>
             <ul class="space-y-2 mb-6">
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Security:</strong> HTML and SVG previews, Temp Email bodies and Word Count reports are sanitized, and Mermaid diagrams run in strict mode</span></li>
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Tabs and workspaces:</strong> Closing, duplicating, moving or reordering tabs no longer leaves empty panes, hidden tabs or duplicate entries after a reload. Deleted workspaces stay deleted, and back and forward skip closed tabs</span></li>
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Split view:</strong> A pane no longer goes blank when the other pane opens many tabs</span></li>
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Pipelines:</strong> Fixes for base conversion, hex and binary encoding, HTML entity decoding, AES on large input and CSV to JSON. Line-based operations such as Sort now handle Windows line endings</span></li>
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Paste and Scratchpad:</strong> Pasted CSV and JSON data is no longer altered, and secrets that start with my- or example are masked correctly</span></li>
-              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Cron and search:</strong> Day-of-week conversion and AWS EventBridge output use the right numbering, and search highlights line up after characters such as İ</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Logs:</strong> Timestamped logs are now recognized as logs. Pasting them no longer changes the text</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>CSV:</strong> Columns fit their content and the value filter stays on screen</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>JSON:</strong> Generated TypeScript and Python files include imports. You can download them all at once</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>OpenAPI:</strong> Request bodies that use $ref are now filled in</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Canvas:</strong> Two-finger trackpad scrolling now pans the canvas</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Toolbars:</strong> JSON and SVG toolbars are no longer cut off</span></li>
             </ul>
+
+            <h4 class="text-white text-xs font-mono uppercase tracking-widest mb-3"># website</h4>
+            <ul class="space-y-2 mb-6">
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Home page:</strong> Rebuilt as one page with demos of smart views and pipelines</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-500 mt-1">+</span> <span><strong>Dev tools page:</strong> Now lists every tool</span></li>
+            </ul>
+          </div>
+        </div>
+        <!-- Version 1.55.0 -->
+        <div class="changelog-entry release">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+            <div class="flex items-center gap-3">
+              <h2 class="text-xl font-bold text-white uppercase">V1.55.0</h2>
+              <span class="badge release">RELEASE</span>
+            </div>
+            <span class="text-gray-500 text-xs font-mono">11/13/2026</span>
+          </div>
+          <h3 class="text-lg font-bold text-gray-400 mb-4 font-mono">SECURITY AND STABILITY FIXES</h3>
+          <div class="changelog-content text-gray-400 text-sm leading-relaxed">
+            <p>Security fixes, safer tab and workspace handling, and a new pipeline operation.</p>
           </div>
         </div>
         <!-- Version 1.54.0 -->
@@ -1040,7 +1055,7 @@
       <div class="flex flex-col md:flex-row justify-between items-center gap-8">
         <div class="flex items-center space-x-3">
           <img src="img/favicon-gray.svg" alt="" class="logo-size" />
-          <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.55.0</span>
+          <span class="text-gray-400 font-mono text-sm">SCRATCH_TABS // v1.56.0</span>
         </div>
         <div class="flex flex-wrap justify-center gap-6 font-mono text-xs">
           <a href="tablets.html" class="text-gray-500 hover:text-emerald-500">DEV_TOOLS</a>
