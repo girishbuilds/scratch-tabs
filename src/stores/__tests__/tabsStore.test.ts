@@ -766,4 +766,19 @@ describe('TabsStore - Last Accessed Support', () => {
     expect(tab?.lastAccessed).toBe(3000);
     expect(tab?.lastModified).toBe(2000);
   });
+
+  // Exported tabs (query results, reports, extracted JSON) pass an empty
+  // workspaceId. Left empty, they are never saved and cannot be closed.
+  describe("empty workspaceId", () => {
+    it.each(["addTab", "addBackgroundTab"] as const)(
+      "%s assigns the active workspace",
+      (action) => {
+        mockWorkspaceStore.getState.mockReturnValue({ activeWorkspaceId: "active-ws" });
+
+        useTabsStore.getState()[action]({ id: "exported", workspaceId: "" } as Tab);
+
+        expect(useTabsStore.getState().tabs[0].workspaceId).toBe("active-ws");
+      },
+    );
+  });
 });
