@@ -58,7 +58,7 @@ describe("WelcomeScreen", () => {
     expect(screen.getByTestId("welcome-scroll-container")).toHaveClass(
       "overflow-y-auto",
       "justify-start",
-      "md:justify-center",
+      "md:[justify-content:safe_center]",
     );
   });
 

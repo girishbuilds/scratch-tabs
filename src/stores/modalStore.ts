@@ -15,6 +15,9 @@ interface ModalState {
   isChangelogModalOpen: boolean;
   openChangelogModal: () => void;
   closeChangelogModal: () => void;
+  isHowToUseModalOpen: boolean;
+  openHowToUseModal: () => void;
+  closeHowToUseModal: () => void;
 }
 
 export const useModalStore = create<ModalState>((set) => ({
@@ -35,4 +38,7 @@ export const useModalStore = create<ModalState>((set) => ({
   isChangelogModalOpen: false,
   openChangelogModal: () => set({ isChangelogModalOpen: true }),
   closeChangelogModal: () => set({ isChangelogModalOpen: false }),
+  isHowToUseModalOpen: false,
+  openHowToUseModal: () => set({ isHowToUseModalOpen: true }),
+  closeHowToUseModal: () => set({ isHowToUseModalOpen: false }),
 }));

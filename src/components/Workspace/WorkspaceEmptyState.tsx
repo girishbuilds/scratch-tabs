@@ -9,6 +9,7 @@ import { toolService, ToolItem } from "../../services/toolService";
 import { DevToolsRow } from "../Welcome/DevToolsRow";
 import { Kbd } from "../Welcome/Kbd";
 import { PasteDropHint } from "../Welcome/PasteDropHint";
+import { HowToUseLink } from "../HowToUse/HowToUseLink";
 
 /**
  * WorkspaceEmptyState
@@ -139,6 +140,7 @@ export const WorkspaceEmptyState: React.FC = () => {
         This workspace is ready for your content. Choose an action below.
       </p>
       <PasteDropHint />
+      <HowToUseLink />
 
       {/* Action Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 w-full max-w-4xl">
