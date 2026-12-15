@@ -150,6 +150,7 @@ export const HOW_TO_TOPICS: HowToTopic[] = [
     navLabel: "Compare two texts",
     title: "Compare two texts",
     intro: "See exactly what changed between two tabs, or between a tab and your clipboard.",
+    video: video("compare", "Comparing two config files, then checking a copied fix against the clipboard"),
     steps: [
       "Open the first text in a tab, then the second one in another.",
       "Right-click the second tab and choose **Compare with Previous Tab**.",
@@ -165,6 +166,7 @@ export const HOW_TO_TOPICS: HowToTopic[] = [
     navLabel: "Use the dev tools",
     title: "Find and open a dev tool",
     intro: "There are 35+ built-in tools, including a JWT decoder, regex tester, REST client and Base64 converter.",
+    video: video("tools", "Finding the JWT tool by name, then turning a link in a tab into a QR code"),
     steps: [
       "Click **Developer Tool** (the blocks icon, top right).",
       "Type what you want to do, such as \"decode\" or \"password\".",
