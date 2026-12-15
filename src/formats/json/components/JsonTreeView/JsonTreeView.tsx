@@ -43,10 +43,13 @@ interface VisibleJsonNode extends JsonNodeData {
 interface JsonTreeViewProps {
   jsonString: string;
   onNodeSelect?: (path: string) => void;
+  /** Called when a path typed into the search box resolves to a node. */
+  onPathResolved?: (path: string) => void;
   tabId: string;
+  /** Inside the smart view, whose footer already reports the path and parse errors. */
+  embedded?: boolean;
 }
 
-type SearchMode = "keyValue" | "path";
 type SearchExpansion = "matched" | "children";
 
 // --- Helper Functions ---
@@ -160,6 +163,30 @@ const evaluateJsonPath = (
   } catch (err: any) {
     return { error: err.message || "Invalid path or error during evaluation." };
   }
+};
+
+// A term is treated as a path only when it has path punctuation. It falls back to
+// a key/value search when it does not resolve, so values like emails stay findable.
+const resolvePathTerm = (
+  data: any,
+  term: string,
+): { path: string } | { error: string } | null => {
+  if (!/[.[]/.test(term)) return null;
+  const result = evaluateJsonPath(data, term);
+  if ("error" in result) return result;
+
+  let current: any = data;
+  let path = "";
+  for (const part of term.match(/[^.[\]]+/g) || []) {
+    if (Array.isArray(current)) {
+      path += `[${part}]`;
+      current = current[parseInt(part, 10)];
+    } else {
+      path += path ? `.${part}` : part;
+      current = current[part];
+    }
+  }
+  return path ? { path } : null;
 };
 
 // New helper to get ancestor paths
@@ -327,12 +354,11 @@ const findAllChildrenPaths = (
 
 // --- Main Component ---
 
-const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, tabId }) => {
+const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, onPathResolved, tabId, embedded = false }) => {
   // Get persistent state from store using selector to avoid unnecessary re-renders
   const navigatorState = useNavigatorStore(state => state.getStateForTab(tabId));
 
   // Persistent state (stored in Zustand)
-  const searchMode = navigatorState.searchMode;
   const searchExpansion = navigatorState.searchExpansion;
   const inputValue = navigatorState.inputValue;
   const showSettings = navigatorState.showSettings;
@@ -342,7 +368,6 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
   const expandedPaths = useMemo(() => new Set(navigatorState.expandedPaths), [navigatorState.expandedPaths]);
 
   // Update functions for persistent state - get them directly from store without subscription
-  const setSearchMode = useCallback((mode: SearchMode) => useNavigatorStore.getState().setSearchMode(tabId, mode), [tabId]);
   const setSearchExpansion = useCallback((expansion: SearchExpansion) => useNavigatorStore.getState().setSearchExpansion(tabId, expansion), [tabId]);
   const setInputValue = useCallback((value: string) => useNavigatorStore.getState().setInputValue(tabId, value), [tabId]);
   const setShowSettings = useCallback((show: boolean) => useNavigatorStore.getState().setShowSettings(tabId, show), [tabId]);
@@ -353,11 +378,8 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
 
   // Local transient state (not persisted)
   const [parseError, setParseError] = useState<string | null>(null);
-  const [evaluationStatus, setEvaluationStatus] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const listRef = useRef<List>(null);
-  const [lastValidEvaluatedPath, setLastValidEvaluatedPath] = useState<
-    string | null
-  >(null);
   const [openedItemId, setOpenedItemId] = useState<string | null>(null);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [highlightedSuggestion, setHighlightedSuggestion] = useState(0);
@@ -366,22 +388,24 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
   const { activeWorkspaceId } = useWorkspaceStore();
   const { splitView } = useSplitViewStore();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [containerHeight, setContainerHeight] = useState(500);
+  const [listArea, setListArea] = useState<HTMLDivElement | null>(null);
+  const [listHeight, setListHeight] = useState(500);
+  // Only a search the user typed should move the editor, not one restored on mount.
+  const hasUserSearched = useRef(false);
 
-  // Measure container height for dynamic list sizing
+  // Size the virtualized list to the space left for it
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    if (!listArea) return;
 
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        setContainerHeight(entry.contentRect.height);
+        setListHeight(entry.contentRect.height);
       }
     });
 
-    resizeObserver.observe(container);
+    resizeObserver.observe(listArea);
     return () => resizeObserver.disconnect();
-  }, []);
+  }, [listArea]);
 
   // Memoize parsed JSON
   const parsedJson = useMemo(() => {
@@ -408,11 +432,13 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
     }
   }, [parsedJson, parseError]);
 
-  // Suggestions for the key/value search box: matching field names typed so
-  // far, plus full paths once a field name is confidently matched.
-  const fieldSuggestions = useFieldSuggestions(
-    searchMode === "keyValue" ? rootNodeData : null,
-    inputValue,
+  // Suggestions: matching field names, plus full paths once a field is
+  // confidently matched or a path prefix is typed.
+  const allSuggestions = useFieldSuggestions(rootNodeData, inputValue);
+  // Offering the path that is already typed would only cover its own result
+  const fieldSuggestions = useMemo(
+    () => allSuggestions.filter((s) => s.kind !== "path" || s.path !== inputValue.trim()),
+    [allSuggestions, inputValue],
   );
 
   useEffect(() => {
@@ -420,22 +446,22 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
   }, [fieldSuggestions]);
 
   useEffect(() => {
-    if (searchMode !== "keyValue" || !inputValue.trim() || fieldSuggestions.length === 0) {
+    if (!inputValue.trim() || fieldSuggestions.length === 0) {
       setSuggestionsOpen(false);
     }
-  }, [searchMode, inputValue, fieldSuggestions.length]);
+  }, [inputValue, fieldSuggestions.length]);
 
   const applySuggestion = useCallback(
     (suggestion: FieldSuggestion) => {
-      if (suggestion.kind === "key") {
-        setInputValue(suggestion.matchedKey ?? suggestion.label);
-      } else {
-        setSearchMode("path");
-        setInputValue(suggestion.path);
-      }
+      hasUserSearched.current = true;
+      setInputValue(
+        suggestion.kind === "key"
+          ? (suggestion.matchedKey ?? suggestion.label)
+          : suggestion.path,
+      );
       setSuggestionsOpen(false);
     },
-    [setInputValue, setSearchMode],
+    [setInputValue],
   );
 
   const handleSearchKeyDown = useCallback(
@@ -465,113 +491,56 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
     return visibleNodesList.slice(1); // Exclude conceptual root
   }, [rootNodeData, expandedPaths]);
 
-  // Memoize filtered nodes based on search term *and* mode
-  const filteredNodes = useMemo<VisibleJsonNode[]>(() => {
-    const searchTerm = debouncedInputValue.trim(); // Use debounced value for filtering
+  const searchTerm = debouncedInputValue.trim();
 
-    if (!searchTerm) {
-      setEvaluationStatus(null); // Clear status on empty input
-      return visibleNodes; // Show all visible nodes if input is empty
-    }
+  const pathTerm = useMemo(
+    () => (searchTerm && parsedJson ? resolvePathTerm(parsedJson, searchTerm) : null),
+    [searchTerm, parsedJson],
+  );
+  const resolvedPath = pathTerm && "path" in pathTerm ? pathTerm.path : null;
 
-    if (searchMode === "path") {
-      // If a valid path was evaluated, filter to show only ancestors and the target
-      if (lastValidEvaluatedPath === searchTerm) {
-        // Check if current input matches last valid path
-        const ancestors = getAncestorPaths(searchTerm);
-        const pathsToShow = new Set([...ancestors, searchTerm]);
-        return visibleNodes.filter((node) => pathsToShow.has(node.path));
-      } else {
-        // If path is invalid or hasn't been successfully evaluated yet, show all
-        return visibleNodes;
-      }
-    } else {
-      // keyValue search mode
-      // Find all paths that should be visible based on search term and expansion mode
-      const pathsToShow = rootNodeData 
+  // Matches and their ancestors, for a key/value search
+  const matchedPaths = useMemo(
+    () =>
+      searchTerm && !resolvedPath && rootNodeData
         ? findAllVisiblePaths(rootNodeData, searchTerm, searchExpansion)
-        : new Set<string>();
+        : null,
+    [searchTerm, resolvedPath, rootNodeData, searchExpansion],
+  );
 
-      // Filter visible nodes based on paths to show
+  const pathError =
+    pathTerm && "error" in pathTerm && !matchedPaths?.size ? pathTerm.error : null;
+
+  const filteredNodes = useMemo<VisibleJsonNode[]>(() => {
+    if (resolvedPath) {
+      const pathsToShow = new Set([...getAncestorPaths(resolvedPath), resolvedPath]);
       return visibleNodes.filter((node) => pathsToShow.has(node.path));
     }
-  }, [visibleNodes, debouncedInputValue, searchMode, lastValidEvaluatedPath, searchExpansion, rootNodeData]); // Depend on debounced value and search expansion
+    // A half-typed path keeps the whole tree on screen
+    if (!matchedPaths || pathError) return visibleNodes;
+    return visibleNodes.filter((node) => matchedPaths.has(node.path));
+  }, [visibleNodes, resolvedPath, matchedPaths, pathError]);
 
-  // --- Effect for Path Evaluation / Filtering ---
+  // --- Reveal a resolved path ---
   useEffect(() => {
-    // This effect runs when the *debounced* input value changes
-    if (searchMode !== "path") {
-      setLastValidEvaluatedPath(null); // Clear path result if not in path mode
-      return; // Only evaluate in path mode
-    }
+    if (!resolvedPath) return;
+    const currentPaths = useNavigatorStore.getState().getStateForTab(tabId).expandedPaths;
+    setExpandedPaths(new Set([...currentPaths, ...getAncestorPaths(resolvedPath)]));
+    setSelectedPath(resolvedPath);
+    if (hasUserSearched.current) onPathResolved?.(resolvedPath);
+  }, [resolvedPath, setExpandedPaths, setSelectedPath, onPathResolved, tabId]);
 
-    const path = debouncedInputValue.trim();
-    if (!path || !parsedJson) {
-      setEvaluationStatus(null);
-      setLastValidEvaluatedPath(null);
-      return;
-    }
-
-    const result = evaluateJsonPath(parsedJson, path);
-    if ("error" in result) {
-      setEvaluationStatus(result.error);
-      setLastValidEvaluatedPath(null); // Clear valid path on error
-    } else {
-      // Path is valid, store it and trigger expansion/scroll
-      setEvaluationStatus(`Path evaluated successfully.`); // Simple success message
-      setLastValidEvaluatedPath(path); // Store the path that worked
-      // Expand necessary nodes (will trigger visibleNodes/filteredNodes recalc)
-      const ancestors = getAncestorPaths(path);
-      // Get current state and merge with ancestors
-      const currentPaths = useNavigatorStore.getState().getStateForTab(tabId).expandedPaths;
-      setExpandedPaths(new Set([...currentPaths, ...ancestors]));
-      setSelectedPath(path); // Select the evaluated path
-    }
-  }, [debouncedInputValue, searchMode, parsedJson, setExpandedPaths, setSelectedPath, tabId]); // Run when debounced input or mode changes
-
-  // --- Effect for Scrolling after state updates ---
   useEffect(() => {
-    // Scroll only when a valid path evaluation just happened
-    if (searchMode === "path" && lastValidEvaluatedPath && listRef.current) {
-      // Find index in the *current* filteredNodes (which should now contain the path)
-      const targetIndex = filteredNodes.findIndex(
-        (node) => node.path === lastValidEvaluatedPath,
-      );
-      if (targetIndex !== -1) {
-        listRef.current.scrollToItem(targetIndex, "smart");
-        setEvaluationStatus(`Found and scrolled to: ${lastValidEvaluatedPath}`);
-      } else {
-        // This might happen briefly if filtering hasn't caught up, or if the node
-        // truly isn't visible (e.g., nested inside a *collapsed* parent that wasn't expanded)
-        // The expansion logic should handle most cases.
-        setEvaluationStatus(
-          `Path evaluated, but node not found in current view.`,
-        );
-      }
-      // Reset lastValidEvaluatedPath to prevent re-scrolling on unrelated renders
-      setLastValidEvaluatedPath(null);
-    }
-  }, [filteredNodes, searchMode, lastValidEvaluatedPath]); // Run when filteredNodes changes AFTER a valid path was set
+    if (!resolvedPath) return;
+    const targetIndex = filteredNodes.findIndex((node) => node.path === resolvedPath);
+    if (targetIndex !== -1) listRef.current?.scrollToItem(targetIndex, "smart");
+  }, [filteredNodes, resolvedPath]);
 
   // --- Effect for Auto-expanding matched nodes in key/value search ---
   useEffect(() => {
-    if (
-      searchMode === "keyValue" &&
-      debouncedInputValue.trim() &&
-      rootNodeData
-    ) {
-      const searchTerm = debouncedInputValue.trim();
-      
-      // Use the same visible paths logic to determine what should be expanded
-      const pathsToShow = findAllVisiblePaths(rootNodeData, searchTerm, searchExpansion);
-      
-      // Auto-expand ONLY the paths that should be visible (reset expansion for search)
-      if (pathsToShow.size > 0) {
-        // Include root in the base expansion, then add search-specific paths
-        setExpandedPaths(new Set(['', ...pathsToShow]));
-      }
-    }
-  }, [debouncedInputValue, searchMode, searchExpansion, rootNodeData, setExpandedPaths]);
+    // Reset expansion to just what the search needs (plus the root)
+    if (matchedPaths?.size) setExpandedPaths(new Set(['', ...matchedPaths]));
+  }, [matchedPaths, setExpandedPaths]);
 
   // --- Callbacks ---
 
@@ -613,7 +582,7 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
         await navigator.clipboard.writeText(stringToCopy);
       } catch (err) {
         console.error(`Failed to copy ${type}:`, err);
-        setEvaluationStatus(`Error copying ${type}`); // Show error in footer
+        setCopyStatus(`Error copying ${type}`); // Show error in footer
       }
     },
     [],
@@ -624,19 +593,19 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
       .map((node) => node.path)
       .filter((path) => path !== ""); // Exclude root path
     if (paths.length === 0) {
-      setEvaluationStatus("No paths to copy");
+      setCopyStatus("No paths to copy");
       return;
     }
 
     const pathsText = paths.join("\n");
     try {
       await navigator.clipboard.writeText(pathsText);
-      setEvaluationStatus(
+      setCopyStatus(
         `Copied ${paths.length} path${paths.length !== 1 ? "s" : ""} to clipboard`,
       );
     } catch (err) {
       console.error("Failed to copy paths:", err);
-      setEvaluationStatus("Error copying paths");
+      setCopyStatus("Error copying paths");
     }
   }, [filteredNodes]);
 
@@ -681,41 +650,17 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
   );
 
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    hasUserSearched.current = true;
     setInputValue(e.target.value);
-    // Evaluation/filtering is now handled by the useEffect watching debouncedInputValue
-    if (searchMode === "path") {
-      setEvaluationStatus("Evaluating..."); // Provide feedback while typing/debouncing
-    } else {
-      setEvaluationStatus(null); // Clear status in key/value mode
-      setSuggestionsOpen(!!e.target.value.trim());
-    }
-  }, [setInputValue, searchMode]);
+    setCopyStatus(null);
+    setSuggestionsOpen(!!e.target.value.trim());
+  }, [setInputValue]);
 
   const handleSearchFocus = useCallback(() => {
-    if (searchMode === "keyValue" && inputValue.trim()) {
+    if (inputValue.trim()) {
       setSuggestionsOpen(true);
     }
-  }, [searchMode, inputValue]);
-
-  const handleModeChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newMode = e.target.value as SearchMode;
-    setSearchMode(newMode);
-    setInputValue(""); // Clear input when changing mode
-    setEvaluationStatus(null);
-    setSelectedPath("");
-    setLastValidEvaluatedPath(null); // Clear evaluated path state
-    setSuggestionsOpen(false);
-  }, [setSearchMode, setInputValue, setSelectedPath]);
-
-  // Wrapper to work with the existing button onClick handlers
-  const handleModeChangeFromButton = useCallback((newMode: SearchMode) => {
-    setSearchMode(newMode);
-    setInputValue(""); // Clear input when changing mode
-    setEvaluationStatus(null);
-    setSelectedPath("");
-    setLastValidEvaluatedPath(null); // Clear evaluated path state
-    setSuggestionsOpen(false);
-  }, [setSearchMode, setInputValue, setSelectedPath]);
+  }, [inputValue]);
 
   // --- Rendering ---
 
@@ -775,7 +720,6 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
             if (e.key === "Enter" || e.key === " ") toggleNode(node.path);
           }}
         >
-          <div style={{ width: `${indent}px`, flexShrink: 0 }}></div>
           <div className="w-5 flex-shrink-0 flex items-center justify-center">
             {node.isExpandable ? (
               <button
@@ -807,8 +751,9 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
           >
             {valueDisplay}
           </span>
+          {/* Sticky, so long or deeply nested rows never push the actions out of view */}
           <div
-            className={`ml-2 flex items-center space-x-1 pl-2 flex-shrink-0 ${isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+            className={`sticky right-0 ml-2 flex items-center space-x-1 px-1 rounded flex-shrink-0 ${isSelected ? "bg-element-active opacity-100" : "bg-element-hover opacity-0 group-hover:opacity-100"} transition-opacity`}
           >
             <button
               onClick={(e) => {
@@ -883,6 +828,14 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
     ],
   ); // Keep dependencies minimal
 
+  if (parseError && embedded) {
+    return (
+      <div className="h-full p-3 text-xs text-muted bg-surface">
+        The tree appears once the JSON is valid.
+      </div>
+    );
+  }
+
   if (parseError) {
     return (
       <div className="flex flex-col h-full bg-surface text-main p-4">
@@ -902,6 +855,14 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
     );
   }
 
+  const status = copyStatus
+    ? { text: copyStatus, isError: copyStatus.startsWith("Error") }
+    : pathError
+      ? { text: pathError, isError: true }
+      : resolvedPath
+        ? { text: `Found: ${resolvedPath}`, isError: false }
+        : null;
+
   return (
     <div
       ref={containerRef}
@@ -911,51 +872,36 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
       {/* Header */}
       <div className="flex-none border-b border-base">
         {/* Search Input Row */}
-        <div className="flex items-center p-2 gap-2">
+        <div className="flex items-center p-1.5 gap-1">
           {/* Combined Input */}
-          <div className="flex-1 min-w-[200px] flex items-center relative">
-            {searchMode === "keyValue" ? (
-              <Search
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-muted"
-                size={16}
-                pointerEvents="none"
-              />
-            ) : (
-              <Route
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-muted"
-                size={16}
-                pointerEvents="none"
-              />
-            )}
+          <div className="flex-1 min-w-0 flex items-center relative">
+            <Search
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-muted"
+              size={14}
+              pointerEvents="none"
+            />
             <input
               type="text"
               value={inputValue}
               onChange={handleInputChange}
               onFocus={handleSearchFocus}
               onKeyDown={handleSearchKeyDown}
-              placeholder={
-                searchMode === "keyValue"
-                  ? "Search keys/values..."
-                  : "Evaluate path (e.g., users[0].name)"
-              }
-              className="bg-element text-main border border-base pl-8 pr-2 py-1 rounded focus:outline-none focus:border-focus w-full text-sm placeholder:text-muted"
-              aria-label={
-                searchMode === "keyValue"
-                  ? "Search JSON Tree"
-                  : "Evaluate JSON Path"
-              }
-              role={searchMode === "keyValue" ? "combobox" : undefined}
-              aria-expanded={searchMode === "keyValue" ? suggestionsOpen && fieldSuggestions.length > 0 : undefined}
-              aria-controls={searchMode === "keyValue" ? "json-search-suggestions" : undefined}
-              aria-autocomplete={searchMode === "keyValue" ? "list" : undefined}
+              placeholder="Search or path"
+              title="Search keys and values, or type a path"
+              className="bg-element text-main border border-base pl-7 pr-2 py-1 rounded focus:outline-none focus:border-focus w-full text-xs text-ellipsis placeholder:text-muted"
+              aria-label="Search JSON Tree"
+              role="combobox"
+              aria-expanded={suggestionsOpen && fieldSuggestions.length > 0}
+              aria-controls="json-search-suggestions"
+              aria-autocomplete="list"
               aria-activedescendant={
-                searchMode === "keyValue" && suggestionsOpen && fieldSuggestions.length > 0
+                suggestionsOpen && fieldSuggestions.length > 0
                   ? `json-search-suggestion-${highlightedSuggestion}`
                   : undefined
               }
             />
 
-            {searchMode === "keyValue" && suggestionsOpen && fieldSuggestions.length > 0 && (
+            {suggestionsOpen && fieldSuggestions.length > 0 && (
               <>
                 <div
                   className="fixed inset-0 z-30"
@@ -1010,38 +956,38 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
           </div>
 
           {/* Control Buttons */}
-          <div className="flex items-center space-x-1 relative">
+          <div className="flex items-center relative">
             <button
               onClick={() => setShowSettings(!showSettings)}
-              className={`p-1.5 rounded transition-colors ${
+              className={`p-1 rounded transition-colors ${
                 showSettings
                   ? "text-info bg-element-active"
                   : "text-secondary hover:text-main hover:bg-element-hover"
               }`}
               title="Search Settings"
             >
-              <Settings size={16} />
+              <Settings size={14} />
             </button>
             <button
               onClick={() => toggleAllNodes(true)}
-              className="p-1.5 text-secondary hover:text-main hover:bg-element-hover rounded"
+              className="p-1 text-secondary hover:text-main hover:bg-element-hover rounded"
               title="Expand All"
             >
-              <ChevronsDown size={16} />
+              <ChevronsDown size={14} />
             </button>
             <button
               onClick={() => toggleAllNodes(false)}
-              className="p-1.5 text-secondary hover:text-main hover:bg-element-hover rounded"
+              className="p-1 text-secondary hover:text-main hover:bg-element-hover rounded"
               title="Collapse All"
             >
-              <ChevronsUp size={16} />
+              <ChevronsUp size={14} />
             </button>
             <button
               onClick={copyAllVisiblePaths}
-              className="p-1.5 text-secondary hover:text-main hover:bg-element-hover rounded"
+              className="p-1 text-secondary hover:text-main hover:bg-element-hover rounded"
               title="Copy All Visible Paths"
             >
-              <Copy size={16} />
+              <Copy size={14} />
             </button>
 
             {/* Settings Panel */}
@@ -1055,61 +1001,24 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
                   <div className="space-y-3">
                     <div>
                       <label className="block text-xs font-medium text-secondary mb-2">
-                        Search Mode
+                        Show Results
                       </label>
                       <div className="flex gap-2">
-                        <button
-                          onClick={() => handleModeChangeFromButton("keyValue")}
-                          className={`flex-1 px-3 py-1 text-xs rounded transition-colors ${
-                            searchMode === "keyValue"
-                              ? "bg-element-active text-info border border-focus"
-                              : "bg-element text-secondary border border-base hover:bg-element-hover"
-                          }`}
-                        >
-                          Key/Value
-                        </button>
-                        <button
-                          onClick={() => handleModeChangeFromButton("path")}
-                          className={`flex-1 px-3 py-1 text-xs rounded transition-colors ${
-                            searchMode === "path"
-                              ? "bg-element-active text-info border border-focus"
-                              : "bg-element text-secondary border border-base hover:bg-element-hover"
-                          }`}
-                        >
-                          Path
-                        </button>
+                        {([["matched", "Matched"], ["children", "Contents"]] as const).map(([value, label]) => (
+                          <button
+                            key={value}
+                            onClick={() => setSearchExpansion(value)}
+                            className={`flex-1 px-3 py-1 text-xs rounded transition-colors ${
+                              searchExpansion === value
+                                ? "bg-element-active text-info border border-focus"
+                                : "bg-element text-secondary border border-base hover:bg-element-hover"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
                       </div>
                     </div>
-
-                    {searchMode === "keyValue" && (
-                      <div>
-                        <label className="block text-xs font-medium text-secondary mb-2">
-                          Show Results
-                        </label>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => setSearchExpansion("matched")}
-                            className={`flex-1 px-3 py-1 text-xs rounded transition-colors ${
-                              searchExpansion === "matched"
-                                ? "bg-element-active text-info border border-focus"
-                                : "bg-element text-secondary border border-base hover:bg-element-hover"
-                            }`}
-                          >
-                            Matched
-                          </button>
-                          <button
-                            onClick={() => setSearchExpansion("children")}
-                            className={`flex-1 px-3 py-1 text-xs rounded transition-colors ${
-                              searchExpansion === "children"
-                                ? "bg-element-active text-info border border-focus"
-                                : "bg-element text-secondary border border-base hover:bg-element-hover"
-                            }`}
-                          >
-                            Contents
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
               </>
@@ -1119,15 +1028,14 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
       </div>
 
       {/* Tree View Area */}
-      <div className="flex-1 overflow-auto custom-scrollbar" style={{ height: '100%' }}>
+      <div ref={setListArea} className="flex-1 min-h-0 overflow-hidden">
         <List
           className="custom-scrollbar"
           ref={listRef}
-          height={containerHeight - 100} // Dynamic height: container minus header/footer
+          height={listHeight}
           itemCount={filteredNodes.length}
           itemSize={26}
           width="100%"
-          style={{ overflow: 'visible' }}
           itemKey={(index) => filteredNodes[index]?.path ?? index}
         >
           {NodeRenderer}
@@ -1135,45 +1043,34 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, t
       </div>
 
       {/* Footer: Status or Selected Path */}
-      <div className="flex-none p-1.5 border-t border-base text-secondary text-xs bg-surface-highlight truncate flex items-center justify-between min-h-[28px]">
-        {/* Display evaluation status/error OR selected path */}
-        <span
-          className={`truncate ${evaluationStatus && (evaluationStatus.startsWith("Error") || evaluationStatus.startsWith("Path segment") || evaluationStatus.startsWith("Cannot access") || evaluationStatus.includes("not found")) ? "text-danger" : evaluationStatus ? "text-success" : ""}`}
-        >
-          {evaluationStatus || (
-            <>
-              <span className="font-semibold">Selected Path:</span>{" "}
-              {selectedPath || "none"}
-            </>
-          )}
-        </span>
-        {/* Show copy button only when a path is selected and no error is shown */}
-        {selectedPath && !evaluationStatus && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              copyToClipboard(selectedPath, "path");
-            }}
-            className="ml-2 p-0.5 text-muted hover:text-info hover:bg-element-hover rounded inline-flex align-middle flex-shrink-0"
-            title={`Copy Path: ${selectedPath}`}
+      {(!embedded || status) && (
+        <div className="flex-none p-1.5 border-t border-base text-secondary text-xs bg-surface-highlight truncate flex items-center justify-between min-h-[28px]">
+          {/* Display search status/error OR selected path */}
+          <span
+            className={`truncate ${status ? (status.isError ? "text-danger" : "text-success") : ""}`}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+            {status?.text || (
+              <>
+                <span className="font-semibold">Selected Path:</span>{" "}
+                {selectedPath || "none"}
+              </>
+            )}
+          </span>
+          {/* Show copy button only when a path is selected and no status is shown */}
+          {selectedPath && !status && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                copyToClipboard(selectedPath, "path");
+              }}
+              className="ml-2 p-0.5 text-muted hover:text-info hover:bg-element-hover rounded inline-flex align-middle flex-shrink-0"
+              title={`Copy Path: ${selectedPath}`}
             >
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-          </button>
-        )}
-      </div>
+              <Route size={12} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

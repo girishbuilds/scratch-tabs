@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Menu, Coffee, ExternalLink, Info, History } from '../Icons';
+import { Menu, BookOpen, Coffee, ExternalLink, Info, History } from '../Icons';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useModalStore } from '../../stores/modalStore';
 
@@ -10,7 +10,7 @@ export const HamburgerMenu: React.FC = () => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const { openAboutModal, openChangelogModal } = useModalStore();
+  const { openAboutModal, openChangelogModal, openHowToUseModal } = useModalStore();
 
   useClickOutside(menuRef, () => setIsOpen(false));
 
@@ -24,6 +24,11 @@ export const HamburgerMenu: React.FC = () => {
       });
     }
   }, [isOpen]);
+
+  const handleHowToUseClick = () => {
+    openHowToUseModal();
+    setIsOpen(false);
+  };
 
   const handleAboutClick = () => {
     openAboutModal();
@@ -70,6 +75,13 @@ export const HamburgerMenu: React.FC = () => {
             minWidth: '180px'
           }}
         >
+          <button
+            onClick={handleHowToUseClick}
+            className="w-full px-3 py-2 text-left text-xs text-main hover:bg-themed-hover flex items-center space-x-2"
+          >
+            <BookOpen size={14} />
+            <span>How to use</span>
+          </button>
           <button
             onClick={handleAboutClick}
             className="w-full px-3 py-2 text-left text-xs text-main hover:bg-themed-hover flex items-center space-x-2"

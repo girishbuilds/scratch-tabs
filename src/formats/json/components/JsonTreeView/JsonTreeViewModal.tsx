@@ -34,7 +34,7 @@ const JsonTreeViewModal: React.FC<JsonTreeViewModalProps> = ({
       className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4"
       onClick={handleBackdropClick}
     >
-      <div className="bg-surface rounded-lg shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden border border-base">
+      <div className="bg-surface rounded-lg shadow-xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden border border-base">
         <div className="flex-none flex items-center justify-between p-3 border-b border-base">
           <h2 className="text-lg font-medium text-main">JSON Tree View</h2>
           <button

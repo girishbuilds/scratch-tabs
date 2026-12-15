@@ -6,7 +6,6 @@ import { create } from 'zustand';
 interface QueryPanelState {
   isOpen: boolean;
   query: string;
-  panelSizes: number[]; // For react-resizable-panels layout
 }
 
 /**
@@ -21,14 +20,12 @@ interface QueryPanelStore {
   openPanel: (tabId: string) => void;
   closePanel: (tabId: string) => void;
   setQuery: (tabId: string, query: string) => void;
-  setPanelSizes: (tabId: string, sizes: number[]) => void;
   removePanelState: (tabId: string) => void; // For cleanup
 }
 
 const defaultPanelState: QueryPanelState = {
   isOpen: false,
   query: '',
-  panelSizes: [70, 30], // Will be overridden by actual layout; keeping for reference
 };
 
 export const useQueryPanelStore = create<QueryPanelStore>((set, get) => ({
@@ -78,17 +75,6 @@ export const useQueryPanelStore = create<QueryPanelStore>((set, get) => ({
         panels: {
           ...state.panels,
           [tabId]: { ...currentState, query },
-        },
-      };
-    }),
-
-  setPanelSizes: (tabId: string, sizes: number[]) =>
-    set((state) => {
-      const currentState = state.panels[tabId] || defaultPanelState;
-      return {
-        panels: {
-          ...state.panels,
-          [tabId]: { ...currentState, panelSizes: sizes },
         },
       };
     }),

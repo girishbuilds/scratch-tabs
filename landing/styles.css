@@ -228,7 +228,7 @@ header nav a {
   header .terminal-button {
     width: auto;
     padding: 0.375rem 0.625rem;
-    font-size: 0.625rem; /* Smaller button text on mobile */
+    font-size: 0.75rem; /* Smaller button text on mobile */
     white-space: nowrap;
   }
 
@@ -529,4 +529,11 @@ header nav a {
   font-size: 0.9rem;
   line-height: 1.6;
   color: #9ca3af;
+}
+
+/* Very narrow phones: the header does not fit a 12px button */
+@media (max-width: 340px) {
+  header .terminal-button {
+    font-size: 0.625rem;
+  }
 }

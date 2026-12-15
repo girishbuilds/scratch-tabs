@@ -8,6 +8,7 @@ import { FileText, Upload, File, Package, FileJson } from "../Icons";
 import { APP_VERSION } from "../../data/releases";
 import { DevToolsRow } from "./DevToolsRow";
 import { PasteDropHint } from "./PasteDropHint";
+import { HowToUseLink } from "../HowToUse/HowToUseLink";
 import { SecondaryActionButton } from "./SecondaryActionButton";
 import { PrimaryActionCard, PrimaryActionCardProps } from "./PrimaryActionCard";
 import { WelcomeHero } from "./WelcomeHero";
@@ -132,7 +133,7 @@ export const WelcomeScreen: React.FC = () => {
       <div
         ref={welcomeRef}
         data-testid="welcome-scroll-container"
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex flex-col items-center justify-start md:justify-center text-muted cursor-pointer relative outline-none px-4 py-6 md:px-8 md:py-12"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex flex-col items-center justify-start md:[justify-content:safe_center] text-muted cursor-pointer relative outline-none px-4 py-6 md:px-8 md:py-12"
         onDoubleClick={handleDoubleClick}
         onPaste={handlePaste}
         tabIndex={-1}
@@ -148,6 +149,7 @@ export const WelcomeScreen: React.FC = () => {
         </aside>
 
         <PasteDropHint />
+        <HowToUseLink />
 
         {/* Primary actions + dev tools */}
         <section className="w-full max-w-4xl mb-6 md:mb-8">

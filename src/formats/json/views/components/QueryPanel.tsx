@@ -1,23 +1,24 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { Editor } from '@monaco-editor/react';
 import { X, Copy, FileText, Check, BookOpen, Info } from 'lucide-react';
-import { useJmespath } from '../../hooks/useJmespath';
+import type { QueryResultValue } from '../../hooks/useQueryResult';
 import { useQueryPanelStore } from '../../stores/useQueryPanelStore';
 import { Tab } from '../../../../types';
 import { generateContextualSamples } from '../../utils/generateContextualSamples';
 import { useThemeStore } from '../../../../stores/themeStore';
 
-interface QueryPanelProps {
-  content: string;
-  addTab: (tab: Tab) => void;
-  tabId: string; // Receive tabId as a prop
-}
-
 // Constants
 const COPY_FEEDBACK_DURATION_MS = 2000;
-const DEFAULT_QUERY_EDITOR_HEIGHT = 60;
 
-export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }) => {
+interface QueryBarProps {
+  content: string;
+  result: QueryResultValue;
+  addTab: (tab: Tab) => void;
+  tabId: string;
+}
+
+/** The query input and its actions, shown directly under the toolbar. */
+export const QueryBar: React.FC<QueryBarProps> = ({ content, result, addTab, tabId }) => {
   const [isCopied, setIsCopied] = useState(false);
   const [showSamples, setShowSamples] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -25,7 +26,7 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
   const infoRef = useRef<HTMLDivElement>(null);
   const { getStateForTab, setQuery: setQueryInStore, closePanel } = useQueryPanelStore();
   const { query } = getStateForTab(tabId);
-  const { isDarkMode } = useThemeStore();
+  const formattedResults = result.text;
 
   // Generate contextual sample queries based on actual JSON content
   const sampleQueries = useMemo(() => {
@@ -35,9 +36,6 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
   const placeholder = sampleQueries.length > 0
     ? `e.g. ${sampleQueries[0].query}`
     : 'Enter a JMESPath expression';
-
-  // Execute JMESPath query with debouncing
-  const { results, error } = useJmespath(content, query);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -55,21 +53,6 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
   }, [showSamples, showInfo]);
-
-  // Format results for display
-  const formattedResults = React.useMemo(() => {
-    if (error) {
-      return error;
-    }
-    if (results === null) {
-      return '';
-    }
-    try {
-      return JSON.stringify(results, null, 2);
-    } catch (e) {
-      return String(results);
-    }
-  }, [results, error]);
 
   // Handle copying results to clipboard
   const handleCopyResults = useCallback(async () => {
@@ -114,13 +97,14 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
   }, [tabId, setQueryInStore]);
 
   return (
-    <div className="flex flex-col h-full bg-surface-secondary border-t border-base">
-      {/* Panel Header - Compact */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-base bg-surface-secondary">
-        <div className="flex items-center space-x-2 relative">
-          <h3 className="text-xs font-medium text-main">
-            JMESPath Query
-          </h3>
+    <div
+      className="flex flex-wrap items-center gap-2 px-2 py-1 border-b border-base bg-surface-secondary"
+      data-testid="json-query-bar"
+    >
+      <div className="flex items-center space-x-1">
+        <h3 className="text-xs font-medium text-main whitespace-nowrap">
+          JMESPath Query
+        </h3>
 
           {/* Info Icon */}
           <div className="relative" ref={infoRef}>
@@ -134,7 +118,7 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
 
             {/* Info Panel */}
             {showInfo && (
-              <div className="absolute top-full left-0 mt-1 w-96 bg-surface border border-base rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto custom-scrollbar">
+              <div className="absolute top-full left-0 mt-1 w-96 max-w-[80vw] bg-surface border border-base rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto custom-scrollbar">
                 <div className="p-4">
                   <h4 className="text-sm font-semibold text-main mb-2">About JMESPath Query Tool</h4>
                   <p className="text-xs text-secondary mb-3">
@@ -180,8 +164,30 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
               </div>
             )}
           </div>
-        </div>
-        <div className="flex items-center space-x-1 relative">
+      </div>
+
+      <div className="relative flex-1 min-w-[12rem]">
+        {!query && (
+          <div
+            className="absolute inset-x-2 top-1 text-xs font-mono text-muted truncate pointer-events-none select-none"
+            data-testid="query-placeholder"
+          >
+            {placeholder}
+          </div>
+        )}
+        <textarea
+          value={query}
+          onChange={(event) => setQueryInStore(tabId, event.target.value)}
+          rows={Math.min(4, query.split('\n').length)}
+          className="block w-full resize-none bg-element text-main text-xs font-mono border border-base rounded px-2 py-1 focus:outline-none focus:border-focus"
+          aria-label="JMESPath query"
+          data-testid="query-input"
+          spellCheck={false}
+          autoFocus={!query}
+        />
+      </div>
+
+        <div className="flex items-center space-x-1 relative ml-auto">
           {/* Sample Queries Button */}
           <div className="relative" ref={samplesRef}>
             <button
@@ -195,7 +201,7 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
 
             {/* Dropdown */}
             {showSamples && (
-              <div className="absolute top-full right-0 mt-1 w-80 bg-surface border border-base rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto custom-scrollbar">
+              <div className="absolute top-full right-0 mt-1 w-80 max-w-[80vw] bg-surface border border-base rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto custom-scrollbar">
                 <div className="p-2">
                   <div className="text-xs text-secondary px-2 py-1 font-medium">
                     Sample Queries for Your Data
@@ -252,80 +258,41 @@ export const QueryPanel: React.FC<QueryPanelProps> = ({ content, addTab, tabId }
             <X size={14} />
           </button>
         </div>
-      </div>
+    </div>
+  );
+};
 
-      {/* Query Editor - Inline label */}
-      <div className="flex flex-col border-b border-base">
-        <div className="flex items-center px-2 py-0.5 bg-surface border-b border-base">
-          <span className="text-xs text-muted mr-2">Query:</span>
-        </div>
-        <div style={{ height: `${DEFAULT_QUERY_EDITOR_HEIGHT}px` }} className="bg-surface relative">
-          {!query && (
-            <div
-              className="absolute left-[14px] top-1 z-10 text-[13px] font-mono text-muted pointer-events-none select-none"
-              data-testid="query-placeholder"
-            >
-              {placeholder}
-            </div>
-          )}
-          <Editor
-            height="100%"
-            language="plaintext"
-            theme={isDarkMode ? "vs-dark" : "vs"}
-            value={query}
-            onChange={(value) => setQueryInStore(tabId, value || '')}
-            options={{
-              minimap: { enabled: false },
-              fontSize: 13,
-              wordWrap: 'on',
-              lineNumbers: 'off',
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              folding: false,
-              renderLineHighlight: 'none',
-              occurrencesHighlight: 'off',
-              overviewRulerLanes: 0,
-              hideCursorInOverviewRuler: true,
-              scrollbar: {
-                vertical: 'hidden',
-                horizontal: 'auto',
-              },
-              suggest: {
-                showKeywords: false,
-              },
-              padding: { top: 4, bottom: 4 },
-            }}
-          />
-        </div>
-      </div>
+/** Read-only view of the query output, shown beside the source editor. */
+export const QueryResult: React.FC<{ result: QueryResultValue }> = ({ result }) => {
+  const { isDarkMode } = useThemeStore();
+  const { text, error } = result;
 
-      {/* Results Viewer */}
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="px-2 py-0.5 bg-surface border-b border-base">
-          <span className={`text-xs ${error ? 'text-danger' : 'text-muted'}`}>
-            {error ? 'Error' : 'Results'}
-          </span>
-        </div>
-        <div className="flex-1 bg-surface">
-          <Editor
-            height="100%"
-            language={error ? 'plaintext' : 'json'}
-            theme={isDarkMode ? "vs-dark" : "vs"}
-            value={formattedResults}
-            options={{
-              readOnly: true,
-              minimap: { enabled: false },
-              fontSize: 13,
-              wordWrap: 'on',
-              lineNumbers: 'on',
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              renderValidationDecorations: 'off',
-              colorDecorators: false,
-              padding: { top: 4 },
-            }}
-          />
-        </div>
+  return (
+    <div className="flex flex-col h-full min-w-0 bg-surface" data-testid="json-query-result">
+      <div className="px-2 py-0.5 border-b border-base bg-surface-secondary">
+        <span className={`text-xs ${error ? 'text-danger' : 'text-muted'}`}>
+          {error ? 'Error' : 'Results'}
+        </span>
+      </div>
+      <div className="flex-1 min-h-0">
+        <Editor
+          height="100%"
+          language={error ? 'plaintext' : 'json'}
+          theme={isDarkMode ? "vs-dark" : "vs"}
+          value={text}
+          options={{
+            readOnly: true,
+            minimap: { enabled: false },
+            fontSize: 13,
+            wordWrap: 'on',
+            lineNumbers: 'on',
+            scrollBeyondLastLine: false,
+            automaticLayout: true,
+            renderValidationDecorations: 'off',
+            colorDecorators: false,
+            padding: { top: 4 },
+          }}
+        />
       </div>
     </div>
   );

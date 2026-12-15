@@ -24,6 +24,7 @@ import { SearchModal } from "../Search/SearchModal";
 import { ScratchDrawer } from "../../features/scratchpad";
 import { AIModelManagementModal } from "../AI/AIModelManagementModal";
 import { AboutModal, ChangelogModal } from "../Modals";
+import { HowToUseModal } from "../HowToUse";
 import { ConfirmationDialog } from "../Tab/ConfirmationDialog";
 import { TestFields } from "../TestFields/TestFields";
 import { MilestoneToast, MilestoneModal } from "../MilestoneCelebration";
@@ -445,6 +446,7 @@ const MainLayout: React.FC = () => {
       <AIModelManagementModal />
       <AboutModal />
       <ChangelogModal />
+      <HowToUseModal />
 
       {keyboardCloseConfirmation && (
         <ConfirmationDialog

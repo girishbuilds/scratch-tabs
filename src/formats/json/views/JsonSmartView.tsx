@@ -4,12 +4,15 @@ import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { parse as parseWithSourceMap } from "json-source-map";
 import { SmartViewProps } from "../../../views/registry";
-import { Toolbar } from "./components/Toolbar";
-import { EditorActions } from "./components/EditorActions";
-import { Navigator } from "./components/Navigator";
-import { Toolbox } from "./components/Toolbox";
-import { Insights } from "./components/Insights";
-import { QueryPanel } from "./components/QueryPanel";
+import { Toolbar, Indentation } from "./components/Toolbar";
+import { Footer } from "./components/Footer";
+import { QueryBar, QueryResult } from "./components/QueryPanel";
+import { useQueryResult } from "../hooks/useQueryResult";
+import JsonTreeView from "../components/JsonTreeView/JsonTreeView";
+import { useNavigatorStore } from "../stores/useNavigatorStore";
+import { useIsNarrowerThan } from "../../../hooks/useIsNarrowerThan";
+import { applyEditToEditor } from "../actions/jsonOperations";
+import { autoFixJson, formatFixedJson } from "../actions/jsonAutoFix";
 import { validateJson } from "../validation";
 import { useJsonModals } from "../hooks/useJsonModals";
 import { useRootStore } from "../../../stores";
@@ -36,6 +39,13 @@ const pathToJsonPointer = (path: string): string => {
   return '/' + parts.join('/');
 };
 
+// Pane widths (px) below which the layout tightens.
+const NARROW_WIDTH = 720; // tree slides over the editor instead of docking
+const COMPACT_WIDTH = 640; // toolbar drops to icons
+const STACKED_WIDTH = 560; // query results move under the source
+
+const resizeHandleClass = "bg-element hover:bg-info transition-colors";
+
 export const JsonSmartView: React.FC<SmartViewProps> = ({
   content,
   onContentChange,
@@ -47,13 +57,14 @@ export const JsonSmartView: React.FC<SmartViewProps> = ({
   const { isDarkMode } = useThemeStore();
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
-  const [currentPath, setCurrentPath] = useState("");
-  const [searchText, setSearchText] = useState("");
   const [isValid, setIsValid] = useState(true);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [activeRightTab, setActiveRightTab] = useState<'toolbox' | 'insights'>('toolbox');
+  const [indentation, setIndentation] = useState<Indentation>(2);
+  const [isTreeOverlayOpen, setIsTreeOverlayOpen] = useState(false);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const isNarrow = useIsNarrowerThan(container, NARROW_WIDTH);
+  const isCompact = useIsNarrowerThan(container, COMPACT_WIDTH);
+  const isVeryNarrow = useIsNarrowerThan(container, STACKED_WIDTH);
 
   // Initialize JSON modals
   const { renderModal } = useJsonModals();
@@ -62,8 +73,12 @@ export const JsonSmartView: React.FC<SmartViewProps> = ({
   const diffModalState = useDiffModalStore();
 
   // Get query panel state for this specific tab
-  const { getStateForTab, setPanelSizes } = useQueryPanelStore();
-  const { isOpen: isQueryPanelOpen, panelSizes } = getStateForTab(tabId);
+  const { getStateForTab, togglePanel, closePanel } = useQueryPanelStore();
+  const { isOpen: isQueryOpen, query } = getStateForTab(tabId);
+  const queryResult = useQueryResult(content, isQueryOpen ? query : "");
+
+  const isTreeHidden = useNavigatorStore((state) => state.getStateForTab(tabId).isTreeHidden);
+  const setTreeHidden = useNavigatorStore((state) => state.setTreeHidden);
 
   // Get addBackgroundTab function from root store for background tab creation
   const { addBackgroundTab: rootAddBackgroundTab } = useRootStore();
@@ -79,25 +94,6 @@ export const JsonSmartView: React.FC<SmartViewProps> = ({
     setIsValid(validation.isValid);
     setValidationError(validation.error || null);
   }, [content]);
-
-  // Update undo/redo state when editor changes
-  const updateUndoRedoState = useCallback(() => {
-    if (editorRef.current) {
-      const editor = editorRef.current;
-      try {
-        // Check if undo/redo actions are enabled by attempting to get their status
-        const canUndo = editor.getAction('undo')?.isSupported() ?? false;
-        const canRedo = editor.getAction('redo')?.isSupported() ?? false;
-
-        setCanUndo(canUndo);
-        setCanRedo(canRedo);
-      } catch {
-        // Fallback - assume undo is available after content changes, redo is not
-        setCanUndo(true);
-        setCanRedo(false);
-      }
-    }
-  }, []);
 
   const handleEditorMount = useCallback(
     (editor: monaco.editor.IStandaloneCodeEditor, monaco: typeof import("monaco-editor/esm/vs/editor/editor.api")) => {
@@ -122,20 +118,9 @@ export const JsonSmartView: React.FC<SmartViewProps> = ({
       editor.onDidChangeModelContent(() => {
         const newContent = editor.getValue();
         onContentChange(newContent);
-        updateUndoRedoState();
       });
-
-      // Listen for undo/redo state changes
-      if (model) {
-        model.onDidChangeContent(() => {
-          updateUndoRedoState();
-        });
-      }
-
-      // Initial undo/redo state
-      updateUndoRedoState();
     },
-    [content, onContentChange, updateUndoRedoState, side, setActiveEditor, isActive],
+    [content, onContentChange, side, setActiveEditor, isActive],
   );
 
   // Update editor content when prop changes (but avoid infinite loops)
@@ -158,18 +143,6 @@ export const JsonSmartView: React.FC<SmartViewProps> = ({
       setActiveEditor(side, editor);
     }
   }, [isActive, editor, side, setActiveEditor]);
-
-  const handleUndo = useCallback(() => {
-    if (editor && canUndo) {
-      editor.trigger("keyboard", "undo", null);
-    }
-  }, [editor, canUndo]);
-
-  const handleRedo = useCallback(() => {
-    if (editor && canRedo) {
-      editor.trigger("keyboard", "redo", null);
-    }
-  }, [editor, canRedo]);
 
   /**
    * Navigates to a specific JSON path using structure-aware parsing with json-source-map
@@ -237,209 +210,149 @@ export const JsonSmartView: React.FC<SmartViewProps> = ({
     }
   }, [editor]);
 
-  const handlePathChange = useCallback((path: string) => {
-    setCurrentPath(path);
-    navigateToPath(path);
-  }, [navigateToPath]);
+  // The tree is docked beside the editor when there is room, and slides over it
+  // when there isn't. Query results take its place.
+  const isTreeDocked = !isNarrow && !isTreeHidden && !isQueryOpen;
+  const isTreeOverlay = isNarrow && isTreeOverlayOpen && !isQueryOpen;
+
+  const toggleTree = () => {
+    if (isQueryOpen) {
+      closePanel(tabId);
+      setTreeHidden(tabId, false);
+      setIsTreeOverlayOpen(isNarrow);
+    } else if (isNarrow) {
+      setIsTreeOverlayOpen(!isTreeOverlayOpen);
+    } else {
+      setTreeHidden(tabId, !isTreeHidden);
+    }
+  };
 
   const handleNodeSelect = useCallback((path: string) => {
-    setCurrentPath(path);
     navigateToPath(path);
-    // Focus editor when clicking from Navigator
+    setIsTreeOverlayOpen(false);
+    // Focus editor when clicking from the tree
     editor?.focus();
   }, [navigateToPath, editor]);
 
-  // Find text functionality
-  const handleSearchTextChange = useCallback((text: string) => {
-    setSearchText(text);
-  }, []);
+  const handleFix = useCallback(() => {
+    if (!editor) return;
+    const result = autoFixJson(editor.getValue());
 
-  const handleFindNext = useCallback(() => {
-    if (!editor || !searchText.trim()) return;
-    const findController = editor.getContribution('editor.contrib.findController') as any;
-    if (findController) {
-      // Start the find widget with our search string
-      findController.start({
-        forceRevealReplace: false,
-        seedSearchStringFromSelection: 'none',
-        seedSearchStringFromNonEmptySelection: false,
-        seedSearchStringFromGlobalClipboard: false,
-        shouldFocus: 0, // Don't focus the find widget input
-        shouldAnimate: true,
-        updateSearchScope: false,
-        loop: true,
-      });
-      // Set our search string after starting
-      findController.setSearchString(searchText);
-      // Now trigger find next
-      editor.trigger('keyboard', 'editor.action.nextMatchFindAction', null);
-    }
-  }, [editor, searchText]);
+    if (!result.success) console.warn("Auto-fix failed:", result.error);
+    if (!result.fixedContent) return;
 
-  const handleFindPrevious = useCallback(() => {
-    if (!editor || !searchText.trim()) return;
-    const findController = editor.getContribution('editor.contrib.findController') as any;
-    if (findController) {
-      // Start the find widget with our search string
-      findController.start({
-        forceRevealReplace: false,
-        seedSearchStringFromSelection: 'none',
-        seedSearchStringFromNonEmptySelection: false,
-        seedSearchStringFromGlobalClipboard: false,
-        shouldFocus: 0,
-        shouldAnimate: true,
-        updateSearchScope: false,
-        loop: true,
-      });
-      // Set our search string after starting
-      findController.setSearchString(searchText);
-      // Now trigger find previous
-      editor.trigger('keyboard', 'editor.action.previousMatchFindAction', null);
+    let fixed = result.fixedContent;
+    if (result.success) {
+      try {
+        fixed = formatFixedJson(fixed, indentation);
+      } catch (error) {
+        console.error("Failed to format fixed JSON:", error);
+      }
     }
-  }, [editor, searchText]);
+    applyEditToEditor(editor, fixed, "auto-fix");
+  }, [editor, indentation]);
+
+  const tree = (
+    <JsonTreeView
+      jsonString={content}
+      onNodeSelect={handleNodeSelect}
+      // Typing a path moves the editor but keeps focus in the search box
+      onPathResolved={navigateToPath}
+      tabId={tabId}
+      embedded
+    />
+  );
 
   return (
-    <div className="flex flex-col h-full bg-canvas text-main" data-testid="json-smart-view-container">
-      {/* Toolbar */}
+    <div
+      ref={setContainer}
+      className="flex flex-col h-full min-h-0 bg-canvas text-main"
+      data-testid="json-smart-view-container"
+    >
       <Toolbar
-        isValid={isValid}
-        validationError={validationError}
-        currentPath={currentPath}
-        onPathChange={handlePathChange}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
         editor={editor}
-        onContentChange={onContentChange}
         tabId={tabId}
-        content={content}
-        searchText={searchText}
-        onSearchTextChange={handleSearchTextChange}
-        onFindNext={handleFindNext}
-        onFindPrevious={handleFindPrevious}
+        addTab={addTab}
+        indentation={indentation}
+        onIndentationChange={setIndentation}
+        isTreeOpen={isTreeDocked || isTreeOverlay}
+        onToggleTree={toggleTree}
+        isQueryOpen={isQueryOpen}
+        onToggleQuery={() => togglePanel(tabId)}
+        compact={isCompact}
       />
 
-      {/* Main Content Area with Query Panel */}
-      <PanelGroup
-        direction="vertical"
-        className="flex-1"
-        onLayout={(sizes: number[]) => setPanelSizes(tabId, sizes)}
-      >
-        {/* Main Content Panel */}
-        <Panel minSize={30}>
-          <PanelGroup direction="horizontal">
-            {/* Navigator Panel */}
-            <Panel defaultSize={25} minSize={15} maxSize={40} className="hidden lg:block">
-              <div className="h-full border-r border-base flex flex-col bg-surface-secondary">
-                <div className="p-3 border-b border-base">
-                  <h3 className="text-sm font-medium text-main">Navigator</h3>
-                </div>
-                <div className="flex-1 overflow-y-auto custom-scrollbar">
-                  <Navigator
-                    content={content}
-                    onNodeSelect={handleNodeSelect}
-                    tabId={tabId}
-                  />
-                </div>
-              </div>
+      {isQueryOpen && (
+        <QueryBar content={content} result={queryResult} addTab={addTab} tabId={tabId} />
+      )}
+
+      <div className="relative flex-1 min-h-0">
+        {/* Panels carry ids so that toggling the others never remounts the editor */}
+        <PanelGroup direction={isQueryOpen && isVeryNarrow ? "vertical" : "horizontal"}>
+          {isTreeDocked && (
+            <Panel id="tree" order={1} defaultSize={24} minSize={16} maxSize={45}>
+              <div className="h-full border-r border-base">{tree}</div>
             </Panel>
+          )}
+          {isTreeDocked && (
+            <PanelResizeHandle className={`w-1 cursor-col-resize ${resizeHandleClass}`} />
+          )}
 
-            <PanelResizeHandle className="hidden lg:block w-1 bg-element hover:bg-info transition-colors cursor-col-resize" />
+          <Panel id="editor" order={2} minSize={25}>
+            <div className="h-full min-w-0 bg-surface">
+              <Editor
+                key={`json-editor-${tabId}-${side}`}
+                height="100%"
+                language="json"
+                theme={isDarkMode ? "vs-dark" : "vs"}
+                onMount={handleEditorMount}
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  wordWrap: "on",
+                  automaticLayout: true,
+                  copyWithSyntaxHighlighting: false,
+                  scrollBeyondLastLine: true,
+                  formatOnPaste: true,
+                  formatOnType: true,
+                  find: {
+                    addExtraSpaceOnTop: false,
+                  },
+                }}
+              />
+            </div>
+          </Panel>
 
-            {/* Editor Panel */}
-            <Panel defaultSize={55} minSize={40}>
-              <div className="h-full flex flex-col min-w-0 bg-surface">
-                <div className="p-3 border-b border-base bg-surface-secondary">
-                  <h3 className="text-sm font-medium text-main">Editor</h3>
-                </div>
-                {/* Action Ribbon */}
-                <EditorActions
-                  editor={editor}
-                  tabId={tabId}
-                  addTab={addTab}
-                />
-                <div className="flex-1">
-                  <Editor
-                    key={`json-editor-${tabId}-${side}`}
-                    height="100%"
-                    language="json"
-                    theme={isDarkMode ? "vs-dark" : "vs"}
-                    onMount={handleEditorMount}
-                    options={{
-                      minimap: { enabled: false },
-                      fontSize: 14,
-                      wordWrap: "on",
-                      automaticLayout: true,
-                      copyWithSyntaxHighlighting: false,
-                      scrollBeyondLastLine: true,
-                      formatOnPaste: true,
-                      formatOnType: true,
-                      find: {
-                        addExtraSpaceOnTop: false,
-                      },
-                    }}
-                  />
-                </div>
-              </div>
+          {isQueryOpen && (
+            <PanelResizeHandle
+              className={`${isVeryNarrow ? "h-1 cursor-row-resize" : "w-1 cursor-col-resize"} ${resizeHandleClass}`}
+            />
+          )}
+          {isQueryOpen && (
+            <Panel id="result" order={3} defaultSize={50} minSize={25}>
+              <QueryResult result={queryResult} />
             </Panel>
+          )}
+        </PanelGroup>
 
-            <PanelResizeHandle className="hidden lg:block w-1 bg-element hover:bg-info transition-colors cursor-col-resize" />
-
-            {/* Right Panel - Toolbox & Insights */}
-            <Panel defaultSize={20} minSize={15} maxSize={30} className="hidden lg:block">
-              <div className="h-full border-l border-base flex flex-col bg-surface-secondary">
-                {/* Tab Headers */}
-                <div className="flex border-b border-base">
-                  <button
-                    onClick={() => setActiveRightTab('toolbox')}
-                    className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${activeRightTab === 'toolbox'
-                      ? 'text-info bg-info-subtle border-b-2 border-info'
-                      : 'text-muted hover:text-main hover:bg-element-hover'
-                      }`}
-                  >
-                    Toolbox
-                  </button>
-                  <button
-                    onClick={() => setActiveRightTab('insights')}
-                    className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${activeRightTab === 'insights'
-                      ? 'text-info bg-info-subtle border-b-2 border-info'
-                      : 'text-muted hover:text-main hover:bg-element-hover'
-                      }`}
-                  >
-                    Insights
-                  </button>
-                </div>
-
-                {/* Tab Content */}
-                <div className="flex-1 overflow-hidden">
-                  {activeRightTab === 'toolbox' ? (
-                    <div className="h-full overflow-y-auto custom-scrollbar">
-                      <Toolbox
-                        editor={editor}
-                        onContentChange={onContentChange}
-                        addTab={addTab}
-                      />
-                    </div>
-                  ) : (
-                    <Insights content={content} addTab={addTab} />
-                  )}
-                </div>
-              </div>
-            </Panel>
-          </PanelGroup>
-        </Panel>
-
-        {/* Query Panel (Conditionally Rendered) */}
-        {isQueryPanelOpen && (
+        {isTreeOverlay && (
           <>
-            <PanelResizeHandle className="h-1 bg-element hover:bg-info transition-colors cursor-row-resize" />
-            <Panel defaultSize={50} minSize={45} maxSize={70}>
-              <QueryPanel content={content} addTab={addTab} tabId={tabId} />
-            </Panel>
+            <div className="absolute inset-0 z-20" onClick={() => setIsTreeOverlayOpen(false)} />
+            <aside className="absolute inset-y-0 left-0 z-20 w-72 max-w-[85%] border-r border-base shadow-xl">
+              {tree}
+            </aside>
           </>
         )}
-      </PanelGroup>
+      </div>
+
+      <Footer
+        editor={editor}
+        content={content}
+        isValid={isValid}
+        validationError={validationError}
+        onFix={handleFix}
+        addTab={addTab}
+      />
 
       {/* Render modals */}
       {renderModal()}

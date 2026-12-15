@@ -15,12 +15,36 @@ export interface Release {
   categories: ReleaseCategory[];
 }
 
-export const APP_VERSION = '1.56.0';
+export const APP_VERSION = '1.57.0';
 
 export const RELEASES: Release[] = [
   {
-    "version": "1.56.0",
+    "version": "1.57.0",
     "type": "latest",
+    "date": "2026-12-14",
+    "headline": "A Roomier JSON Smart View",
+    "summary": "A simpler JSON Smart View with more room for your data, plus a fix for exported tabs.",
+    "categories": [
+      {
+        "name": "Improvements",
+        "changes": [
+          "**Smart View:** Actions are grouped into Transform, Convert, Generate and Compare menus",
+          "**Tree:** One search box finds keys, values and paths",
+          "**Query:** Results now appear beside your JSON",
+          "**Shortcuts:** The Find Text, Undo and Redo controls are removed. Use Cmd/Ctrl+F and Cmd/Ctrl+Z"
+        ]
+      },
+      {
+        "name": "Bug Fixes",
+        "changes": [
+          "**Tabs:** Query results, extracted JSON and Insights reports can be closed and are no longer lost on reload"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.56.0",
+    "type": "release",
     "date": "2026-12-14",
     "headline": "Bug Fixes and a New Website",
     "summary": "Fixes for pasted logs, CSV, JSON, OpenAPI and the canvas.",

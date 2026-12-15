@@ -43,7 +43,8 @@ const initializeTab = (tab: Tab): Tab => {
     lastAccessed: tab.lastAccessed ?? tab.lastModified ?? now,
     isTablet: tab.isTablet ?? false,
     tabletState: tab.tabletState ?? "",
-    workspaceId: tab.workspaceId ?? activeWorkspaceId ?? "default",
+    // `||`, not `??`: callers pass "" to mean "the current workspace"
+    workspaceId: tab.workspaceId || activeWorkspaceId || "default",
     fontSize: tab.fontSize, // Preserve fontSize if provided
     isPinned: tab.isPinned, // Preserve isPinned if provided
     previewMode: tab.previewMode, // Preserve previewMode if provided

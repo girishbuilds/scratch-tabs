@@ -16,8 +16,10 @@ Feature: Smart View toolbars in a narrow window
     Then the status bar language should be "JSON"
     When I click the Smart View button
     Then I should see the JSON Smart View
-    And the control titled "Export for Documentation (Mask Sensitive Data)" should be fully visible
+    And the control titled "Convert and export" should be fully visible
     And the control titled "Compare options" should be fully visible
+    When I click the control titled "Convert and export"
+    Then the control titled "Export for Documentation (Mask Sensitive Data)" should be fully visible
     When I click the control titled "Compare options"
     Then the text "With clipboard" should be fully visible
 
