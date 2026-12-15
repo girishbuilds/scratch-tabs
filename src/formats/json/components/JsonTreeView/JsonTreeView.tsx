@@ -720,7 +720,6 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, o
             if (e.key === "Enter" || e.key === " ") toggleNode(node.path);
           }}
         >
-          <div style={{ width: `${indent}px`, flexShrink: 0 }}></div>
           <div className="w-5 flex-shrink-0 flex items-center justify-center">
             {node.isExpandable ? (
               <button
@@ -752,8 +751,9 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, o
           >
             {valueDisplay}
           </span>
+          {/* Sticky, so long or deeply nested rows never push the actions out of view */}
           <div
-            className={`ml-2 flex items-center space-x-1 pl-2 flex-shrink-0 ${isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+            className={`sticky right-0 ml-2 flex items-center space-x-1 px-1 rounded flex-shrink-0 ${isSelected ? "bg-element-active opacity-100" : "bg-element-hover opacity-0 group-hover:opacity-100"} transition-opacity`}
           >
             <button
               onClick={(e) => {
@@ -886,8 +886,9 @@ const JsonTreeView: React.FC<JsonTreeViewProps> = ({ jsonString, onNodeSelect, o
               onChange={handleInputChange}
               onFocus={handleSearchFocus}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Search keys, values or path"
-              className="bg-element text-main border border-base pl-7 pr-2 py-1 rounded focus:outline-none focus:border-focus w-full text-xs placeholder:text-muted"
+              placeholder="Search or path"
+              title="Search keys and values, or type a path"
+              className="bg-element text-main border border-base pl-7 pr-2 py-1 rounded focus:outline-none focus:border-focus w-full text-xs text-ellipsis placeholder:text-muted"
               aria-label="Search JSON Tree"
               role="combobox"
               aria-expanded={suggestionsOpen && fieldSuggestions.length > 0}
