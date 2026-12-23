@@ -15,12 +15,42 @@ export interface Release {
   categories: ReleaseCategory[];
 }
 
-export const APP_VERSION = '1.57.0';
+export const APP_VERSION = '1.58.0';
 
 export const RELEASES: Release[] = [
   {
-    "version": "1.57.0",
+    "version": "1.58.0",
     "type": "latest",
+    "date": "2026-12-23",
+    "headline": "32 New Pipeline Operations",
+    "summary": "32 new pipeline operations, and large numbers in JSON keep every digit.",
+    "categories": [
+      {
+        "name": "New Features",
+        "changes": [
+          "**Binary:** Read hex dumps, Protobuf and certificates, and identify file types",
+          "**JSON:** Run JMESPath queries, and generate or validate a JSON Schema",
+          "**CSV:** Group rows with totals and averages, or rename columns",
+          "**Security:** Redact secrets, verify JWTs and use AES with raw keys",
+          "**Converters:** Turn cURL commands and .env files into JSON, and text into QR codes"
+        ]
+      },
+      {
+        "name": "Bug Fixes",
+        "changes": [
+          "**Large numbers:** Formatting, sorting, merging and converting JSON no longer changes long IDs",
+          "**Binary data:** Bytes are no longer damaged between pipeline steps",
+          "**Empty results:** A pipeline with no output now shows as empty instead of showing the input",
+          "**JWT:** Tokens forged with a public key are rejected",
+          "**Secret Scanner:** Finds more passwords in JSON, XML and command lines",
+          "**Certificates:** Cut-off files are reported as damaged"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.57.0",
+    "type": "release",
     "date": "2026-12-14",
     "headline": "A Roomier JSON Smart View",
     "summary": "A simpler JSON Smart View with more room for your data, plus a fix for exported tabs.",
