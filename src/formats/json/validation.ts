@@ -1,3 +1,5 @@
+import { parseExact, stringifyExact } from "../../services/pipeline/exactJson";
+
 /**
  * Interface for JSON validation result
  */
@@ -56,7 +58,7 @@ export function registerJsonValidationProvider(monaco: any) {
       // Return formatted JSON if valid
       if (validation.isValid && content.trim()) {
         try {
-          const formatted = JSON.stringify(JSON.parse(content), null, 2);
+          const formatted = stringifyExact(parseExact(content), 2);
           return [
             {
               range: model.getFullModelRange(),

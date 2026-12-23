@@ -89,7 +89,7 @@ describe("parseDer", () => {
 
   it("throws on read past end", () => {
     const truncated = new Uint8Array([0x02, 0x05, 0x01]); // INTEGER claims 5 bytes but only 1 available
-    expect(() => parseDer(truncated)).not.toThrow(); // partial parse still returns node
+    expect(() => parseDer(truncated)).toThrow(/cut off/);
   });
 
   it("parses nested SEQUENCEs", () => {

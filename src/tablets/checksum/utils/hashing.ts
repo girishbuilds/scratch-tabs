@@ -71,9 +71,17 @@ export async function hashText(
   const encoder = typeof TextEncoder !== 'undefined' 
     ? new TextEncoder() 
     : new (require('util').TextEncoder)();
-    
-  const rawData = encoder.encode(text);
-  
+
+  return hashBytes(encoder.encode(text), algorithms);
+}
+
+/**
+ * Hashes raw bytes using all specified algorithms
+ */
+export async function hashBytes(
+  rawData: Uint8Array<ArrayBuffer>,
+  algorithms: HashAlgorithm[] = ['SHA-256']
+): Promise<Record<HashAlgorithm, string>> {
   // Ensure we have a proper Uint8Array for browser compatibility
   const data = rawData instanceof Uint8Array ? rawData : new Uint8Array(rawData);
   const results: Record<string, string> = {};
@@ -85,7 +93,7 @@ export async function hashText(
       } else if (algorithm === 'MD5') {
         // ⚠️ SECURITY WARNING: MD5 is cryptographically broken and should only be used for legacy compatibility
         // For security purposes, use SHA-256 or higher instead
-        const hash = CryptoJS.MD5(text);
+        const hash = CryptoJS.MD5(CryptoJS.lib.WordArray.create(data));
         results[algorithm] = hash.toString(CryptoJS.enc.Hex).toUpperCase();
       } else {
         const webCryptoAlg = getWebCryptoAlgorithm(algorithm);

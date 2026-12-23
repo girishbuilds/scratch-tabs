@@ -247,8 +247,9 @@ export const PipelineEditorModal: React.FC<PipelineEditorModalProps> = ({
     return result?.success && result.output !== input;
   }, [result, input]);
 
-  // Output for preview
-  const output = result?.output || input;
+  // Output for preview. An empty result is a real result, so only fall back
+  // to the input when nothing has run.
+  const output = result?.output ?? input;
 
   return (
     <div

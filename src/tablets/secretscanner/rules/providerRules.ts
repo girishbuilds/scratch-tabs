@@ -201,6 +201,17 @@ export const providerRules: SecretRule[] = [
     explanation: "Authorization header contains an opaque bearer credential.",
   },
   {
+    id: "shopify-token",
+    name: "Shopify access token",
+    provider: "Shopify",
+    severity: "critical",
+    confidence: "high",
+    reason: "provider-pattern",
+    regex: /\b(shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32})\b/g,
+    secretGroup: 1,
+    explanation: "Shopify access token pattern matched.",
+  },
+  {
     id: "basic-auth-header",
     name: "Basic auth header",
     provider: "HTTP",

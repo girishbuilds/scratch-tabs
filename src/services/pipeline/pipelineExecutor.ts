@@ -9,6 +9,7 @@
  */
 
 import { operationRegistry } from "./OperationRegistry";
+import { type Bytes, bytesToOutput, decodeUtf8, latin1ToBytes, utf8ToBytes } from "./bytes";
 import {
   Pipeline,
   PipelineStep,
@@ -59,6 +60,70 @@ async function executeWholeInput(
   const output = await operation.execute(normalized, params, context);
   const text = typeof output === "string" ? output : String(output ?? "");
   return eol === "\n" ? text : text.replace(/\n/g, eol);
+}
+
+/**
+ * Run an operation on each line of the input. When any line yields bytes, the
+ * bytes of the whole output are reported, with the text lines as UTF-8.
+ */
+async function executePerLine(
+  operation: OperationDefinition,
+  input: string,
+  params: Record<string, unknown>,
+  context: ExecutionContext,
+): Promise<string> {
+  const eol = detectLineEnding(input);
+  const lines = splitLines(input);
+  // The input shows one character per byte only when its bytes are not text
+  const isRaw =
+    context.inputBytes !== undefined && decodeUtf8(context.inputBytes) === null;
+  const lineBytes: (Bytes | undefined)[] = new Array(lines.length);
+
+  const outputs = await Promise.all(
+    lines.map(async (line, idx) => {
+      const result = await operation.execute(line, params, {
+        ...context,
+        lineIndex: idx,
+        totalLines: lines.length,
+        inputBytes: isRaw ? (latin1ToBytes(line) ?? undefined) : undefined,
+        setOutputBytes: (bytes) => {
+          lineBytes[idx] = bytes;
+        },
+      });
+      return typeof result === "string" ? result : String(result ?? "");
+    }),
+  );
+
+  if (!lineBytes.some(Boolean)) return outputs.join(eol);
+
+  const eolBytes = utf8ToBytes(eol);
+  const chunks = outputs.flatMap((output, idx) => {
+    const bytes = lineBytes[idx] ?? utf8ToBytes(output);
+    return idx === 0 ? [bytes] : [eolBytes, bytes];
+  });
+  const joined = new Uint8Array(chunks.reduce((sum, c) => sum + c.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytesToOutput(joined, context);
+}
+
+/** Run an operation in the mode it asks for. */
+function executeOperation(
+  operation: OperationDefinition,
+  input: string,
+  params: Record<string, unknown>,
+  context: ExecutionContext,
+  applyPerLine?: boolean,
+): Promise<string> {
+  const perLine =
+    operation.processingMode === "line" ||
+    (operation.processingMode === "configurable" && applyPerLine === true);
+  return perLine
+    ? executePerLine(operation, input, params, context)
+    : executeWholeInput(operation, input, params, context);
 }
 
 /**
@@ -132,44 +197,13 @@ export async function executeStep(
   }
 
   try {
-    // Determine effective processing mode
-    let mode = operation.processingMode || "entire";
-    if (mode === "configurable") {
-      mode = step.applyPerLine ? "line" : "entire";
-    }
-
-    let stringOutput: string;
-
-    if (mode === "line") {
-      const eol = detectLineEnding(input);
-      const lines = splitLines(input);
-      const processedLines = await Promise.all(
-        lines.map(async (line, idx) => {
-          // Add line info to context for this specific line execution
-          const lineContext: ExecutionContext = {
-            ...context,
-            lineIndex: idx,
-            totalLines: lines.length,
-          };
-          const lineResult = await operation.execute(
-            line,
-            step.params,
-            lineContext,
-          );
-          return typeof lineResult === "string"
-            ? lineResult
-            : String(lineResult ?? "");
-        }),
-      );
-      stringOutput = processedLines.join(eol);
-    } else {
-      stringOutput = await executeWholeInput(
-        operation,
-        input,
-        step.params,
-        context,
-      );
-    }
+    const stringOutput = await executeOperation(
+      operation,
+      input,
+      step.params,
+      context,
+      step.applyPerLine,
+    );
 
     if (
       operation.warnIfUnchanged &&
@@ -252,6 +286,7 @@ export async function executePipeline(
   const variables = new Map<string, string>();
   const stepResults: StepResult[] = [];
   let currentOutput = input;
+  let currentBytes: Bytes | undefined;
   let success = true;
   let errorMessage: string | undefined;
 
@@ -279,6 +314,14 @@ export async function executePipeline(
       variables,
     );
 
+    // Bytes belong only to the step that produced them: a text step leaves
+    // this undefined, so the step after it encodes the new text instead.
+    let outputBytes: Bytes | undefined;
+    context.inputBytes = currentBytes;
+    context.setOutputBytes = (bytes) => {
+      outputBytes = bytes;
+    };
+
     // Execute the step
     const stepResult = await executeStep(step, currentOutput, context);
     stepResults.push(stepResult);
@@ -292,6 +335,7 @@ export async function executePipeline(
 
     // Update output for next step
     currentOutput = stepResult.output;
+    if (!stepResult.skipped) currentBytes = outputBytes;
 
     // Handle variable assignment
     if (step.assignTo) {
@@ -336,39 +380,13 @@ export async function executeSingleOperation(
   const context = createExecutionContext(input, 0, 1, input);
 
   try {
-    // Determine effective processing mode
-    let mode = operation.processingMode || "entire";
-    if (mode === "configurable") {
-      mode = applyPerLine ? "line" : "entire";
-    }
-
-    let finalOutput: string;
-
-    if (mode === "line") {
-      const eol = detectLineEnding(input);
-      const lines = splitLines(input);
-      const processedLines = await Promise.all(
-        lines.map(async (line, idx) => {
-          const lineContext: ExecutionContext = {
-            ...context,
-            lineIndex: idx,
-            totalLines: lines.length,
-          };
-          const lineResult = await operation.execute(line, params, lineContext);
-          return typeof lineResult === "string"
-            ? lineResult
-            : String(lineResult ?? "");
-        }),
-      );
-      finalOutput = processedLines.join(eol);
-    } else {
-      finalOutput = await executeWholeInput(
-        operation,
-        input,
-        params,
-        context,
-      );
-    }
+    const finalOutput = await executeOperation(
+      operation,
+      input,
+      params,
+      context,
+      applyPerLine,
+    );
 
     return {
       success: true,

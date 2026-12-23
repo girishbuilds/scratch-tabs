@@ -200,15 +200,14 @@ Feature: Transformations Pipeline
     And I add the "Base64 Decode" operation
     Then the pipeline should show an error
 
-  Scenario: JavaScript snippet with syntax error shows error in output
+  Scenario: JavaScript snippet with syntax error fails the step
     When I click the icon for "New tab"
     And I type "test" into the editor
     And I right-click the "Scratch 1" tab
     And I select "Transformation Pipeline" from the context menu
     And I add the "JavaScript Snippet" operation
     And I set parameter "JavaScript Code" to "return invalid syntax {"
-    # JavaScript errors are caught and returned as output, not pipeline errors
-    Then the pipeline output should contain "Error in script"
+    Then the pipeline should show an error
 
   Scenario: Disable a step skips its execution
     When I click the icon for "New tab"
@@ -600,3 +599,19 @@ Feature: Transformations Pipeline
     Then the pipeline output should contain "..."
     And the pipeline output should contain "---"
     And the pipeline output should show as modified
+  Scenario: Binary data passes unchanged between steps
+    When I click the icon for "New tab"
+    And I type "/wD+gA==" into the editor
+    And I right-click the "Scratch 1" tab
+    And I select "Transformation Pipeline" from the context menu
+    And I add the "Base64 Decode" operation
+    And I add the "To Hex" operation
+    Then the pipeline output should be "FF00FE80"
+
+  Scenario: Convert a cURL command to JSON
+    When I click the icon for "New tab"
+    And I type "curl -XPUT https://a.test/items" into the editor
+    And I right-click the "Scratch 1" tab
+    And I select "Transformation Pipeline" from the context menu
+    And I add the "cURL to JSON" operation
+    Then the pipeline output should contain "PUT"

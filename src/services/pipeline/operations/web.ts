@@ -1,5 +1,7 @@
 import { OperationDefinition } from "../types";
+import { base64ToBytes, bytesToText } from "../bytes";
 import { operationRegistry } from "../OperationRegistry";
+import { parseExact, stringifyExact } from "../exactJson";
 
 /**
  * Web & Network Pipeline Operations
@@ -98,20 +100,8 @@ export const webOperations: OperationDefinition[] = [
             }
 
             try {
-                // Decode Base64Url (not standard Base64)
-                const base64UrlDecode = (str: string): string => {
-                    // Replace URL-safe characters
-                    let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
-                    // Pad with = to make length multiple of 4
-                    while (base64.length % 4) {
-                        base64 += '=';
-                    }
-                    // Decode and parse
-                    return atob(base64);
-                };
-
-                const header = JSON.parse(base64UrlDecode(parts[0]));
-                const payload = JSON.parse(base64UrlDecode(parts[1]));
+                const header = JSON.parse(bytesToText(base64ToBytes(parts[0])));
+                const payload = JSON.parse(bytesToText(base64ToBytes(parts[1])));
                 const signature = parts[2]; // Keep signature encoded
 
                 // Add human-readable timestamps to payload if present
@@ -202,7 +192,7 @@ export const webOperations: OperationDefinition[] = [
 
             let payload: Record<string, unknown>;
             try {
-                const parsed = JSON.parse(input.trim());
+                const parsed = parseExact(input.trim());
                 if (typeof parsed !== "object" || Array.isArray(parsed) || parsed === null) {
                     throw new Error("must be a JSON object");
                 }
@@ -225,7 +215,7 @@ export const webOperations: OperationDefinition[] = [
                 btoa(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 
             const encodedHeader = base64url(JSON.stringify(header));
-            const encodedPayload = base64url(JSON.stringify(payload));
+            const encodedPayload = base64url(stringifyExact(payload));
             const signingInput = `${encodedHeader}.${encodedPayload}`;
 
             const hashName = algorithm === "HS256" ? "SHA-256"

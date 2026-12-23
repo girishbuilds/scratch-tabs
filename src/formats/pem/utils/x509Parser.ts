@@ -195,11 +195,10 @@ function parseExtensions(
           }
           break;
         }
-        case "2.5.29.15": { // keyUsage — wrapped in BIT STRING
+        case "2.5.29.15": { // keyUsage — a BIT STRING
           try {
-            const kuSeq = parseDer(octetNode.value);
-            const bitNode = findChild(kuSeq, TAG.BIT_STRING);
-            if (bitNode) result.keyUsage = parseKeyUsage(bitNode.value);
+            const bitNode = parseDer(octetNode.value);
+            if (bitNode.tag === TAG.BIT_STRING) result.keyUsage = parseKeyUsage(bitNode.value);
           } catch {
             // ignore
           }

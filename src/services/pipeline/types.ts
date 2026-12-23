@@ -165,6 +165,18 @@ export interface ExecutionContext {
   totalLines?: number;
 
   /**
+   * Exact bytes behind `input`, set when the previous step produced bytes
+   * rather than text. Read them with `inputToBytes` from ./bytes.
+   */
+  inputBytes?: Uint8Array<ArrayBuffer>;
+
+  /**
+   * Report the exact bytes behind the returned string, so the next step does
+   * not have to guess them. Use `bytesToOutput` from ./bytes.
+   */
+  setOutputBytes?: (bytes: Uint8Array<ArrayBuffer>) => void;
+
+  /**
    * Report a non-fatal problem. The step still succeeds, but the UI shows it
    * as a warning (e.g. "input is not a JSON string").
    */

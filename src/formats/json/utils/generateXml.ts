@@ -1,3 +1,5 @@
+import { exactText } from "../../../services/pipeline/exactJson";
+
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -35,7 +37,7 @@ export function convertToXml(
     }
 
     if (typeof value !== "object") {
-      return `${spaces}<${name}>${escapeXml(String(value))}</${name}>`;
+      return `${spaces}<${name}>${escapeXml(exactText(value))}</${name}>`;
     }
 
     if (Array.isArray(value)) {

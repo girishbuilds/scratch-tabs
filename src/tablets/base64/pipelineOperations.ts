@@ -4,14 +4,21 @@
  * Registers Base64-specific operations to the pipeline registry.
  * This file self-registers operations when imported.
  *
- * These operations wrap the existing base64Utils.ts functions,
- * making them available to the pipeline system.
+ * These operations share the tablet's Base64 formats, but work on bytes so that
+ * binary data passes through a pipeline unchanged.
  */
 
 import { operationRegistry } from "../../services/pipeline/OperationRegistry";
-import { OperationDefinition } from "../../services/pipeline/types";
-import { encodeBase64, decodeBase64 } from "./utils/base64Utils";
-import { base64Formats } from "./utils/base64Formats";
+import { ExecutionContext, OperationDefinition } from "../../services/pipeline/types";
+import {
+  type Bytes,
+  bytesToBase64,
+  bytesToLatin1,
+  bytesToOutput,
+  inputToBytes,
+  latin1ToBytes,
+} from "../../services/pipeline/bytes";
+import { base64Formats, getFormatById } from "./utils/base64Formats";
 
 /**
  * Build format options from the available Base64 formats
@@ -29,6 +36,50 @@ const encodingOptions = [
   { value: "ascii", label: "ASCII" },
   { value: "latin1", label: "Latin-1 (ISO-8859-1)" },
 ];
+
+/** Highest character code of the single-byte encodings */
+const SINGLE_BYTE: Record<string, { label: string; max: number }> = {
+  ascii: { label: "ASCII", max: 0x7f },
+  latin1: { label: "Latin-1", max: 0xff },
+};
+
+function encodePipelineBase64(
+  input: string,
+  formatId: string,
+  encoding: string,
+  context: ExecutionContext,
+): string {
+  let bytes = inputToBytes(input, context);
+  const singleByte = SINGLE_BYTE[encoding];
+  // Bytes from an earlier step are already encoded
+  if (singleByte && !context?.inputBytes) {
+    const encoded = latin1ToBytes(input);
+    if (!encoded || encoded.some((byte) => byte > singleByte.max)) {
+      throw new Error(
+        `Encoding failed: the input has characters that ${singleByte.label} cannot represent`,
+      );
+    }
+    bytes = encoded;
+  }
+  return getFormatById(formatId).fromStandard(bytesToBase64(bytes));
+}
+
+function decodePipelineBase64(
+  input: string,
+  formatId: string,
+  encoding: string,
+  context: ExecutionContext,
+): string {
+  let bytes: Bytes;
+  try {
+    bytes = latin1ToBytes(atob(getFormatById(formatId).toStandard(input)))!;
+  } catch {
+    throw new Error("Decoding failed: Invalid Base64 input");
+  }
+  if (encoding === "utf8") return bytesToOutput(bytes, context);
+  context?.setOutputBytes?.(bytes);
+  return bytesToLatin1(bytes);
+}
 
 /**
  * Base64 operations for the pipeline
@@ -58,10 +109,10 @@ const base64Operations: OperationDefinition[] = [
       },
     ],
     processingMode: "configurable",
-    execute: (input, params) => {
+    execute: (input, params, context) => {
       const format = (params.format as string) ?? "standard";
       const encoding = (params.encoding as string) ?? "utf8";
-      return encodeBase64(input, format, encoding);
+      return encodePipelineBase64(input, format, encoding, context);
     },
     keywords: ["encode", "convert", "base64", "binary"],
     icon: "FileCode",
@@ -91,10 +142,10 @@ const base64Operations: OperationDefinition[] = [
       },
     ],
     processingMode: "configurable",
-    execute: (input, params) => {
+    execute: (input, params, context) => {
       const format = (params.format as string) ?? "standard";
       const encoding = (params.encoding as string) ?? "utf8";
-      return decodeBase64(input, format, encoding);
+      return decodePipelineBase64(input, format, encoding, context);
     },
     keywords: ["decode", "convert", "base64", "binary"],
     icon: "FileText",
@@ -116,9 +167,9 @@ const base64Operations: OperationDefinition[] = [
       },
     ],
     processingMode: "configurable",
-    execute: (input, params) => {
+    execute: (input, params, context) => {
       const encoding = (params.encoding as string) ?? "utf8";
-      return encodeBase64(input, "url-safe", encoding);
+      return encodePipelineBase64(input, "url-safe", encoding, context);
     },
     keywords: ["base64url", "base64", "url safe", "jwt", "oauth", "pkce", "webauthn"],
     icon: "Link",
@@ -140,9 +191,9 @@ const base64Operations: OperationDefinition[] = [
       },
     ],
     processingMode: "configurable",
-    execute: (input, params) => {
+    execute: (input, params, context) => {
       const encoding = (params.encoding as string) ?? "utf8";
-      return decodeBase64(input.trim(), "url-safe", encoding);
+      return decodePipelineBase64(input.trim(), "url-safe", encoding, context);
     },
     keywords: ["base64url", "base64", "url safe", "jwt", "oauth", "pkce", "webauthn"],
     icon: "Unlink",

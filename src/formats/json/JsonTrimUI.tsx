@@ -3,6 +3,7 @@ import { Check, AlertCircle, Info } from "lucide-react";
 import { TrimUIProps } from "../types";
 import { shareService } from "../../services/shareService";
 import clsx from "clsx";
+import { parseExact, stringifyExact } from "../../services/pipeline/exactJson";
 
 interface KeyInfo {
     key: string;
@@ -25,7 +26,7 @@ const JsonTrimUI: React.FC<TrimUIProps> = ({
     // Memoize the parsed JSON to avoid re-parsing on every render
     const parsedContent = useMemo(() => {
         try {
-            return JSON.parse(content);
+            return parseExact(content) as unknown[] | Record<string, unknown>;
         } catch (e) {
             console.error("JSON Trim UI Parse Error:", e);
             return null;
@@ -56,7 +57,7 @@ const JsonTrimUI: React.FC<TrimUIProps> = ({
             const allKeys = Object.keys(target);
             const keyInfos: KeyInfo[] = allKeys.map(key => {
                 // Estimate size of this specific key-value pair
-                const kvPair = JSON.stringify({ [key]: target[key] });
+                const kvPair = stringifyExact({ [key]: target[key] });
                 const size = shareService.getCompressedSize(kvPair);
                 return {
                     key,
@@ -121,7 +122,7 @@ const JsonTrimUI: React.FC<TrimUIProps> = ({
                 });
             }
 
-            const trimmedJson = JSON.stringify(trimmed, null, 2);
+            const trimmedJson = stringifyExact(trimmed, 2);
             const size = shareService.estimateUrlLength("json", trimmedJson, `keys=${selectedKeys.sort().join(",")}`);
 
             onSelectionChange({
@@ -151,7 +152,7 @@ const JsonTrimUI: React.FC<TrimUIProps> = ({
                 trimmed = {};
                 selected.forEach(k => { trimmed[k.key] = parsedContent[k.key]; });
             }
-            return shareService.estimateUrlLength("json", JSON.stringify(trimmed), "full");
+            return shareService.estimateUrlLength("json", stringifyExact(trimmed), "full");
         } catch {
             return 0;
         }

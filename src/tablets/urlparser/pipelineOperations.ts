@@ -8,6 +8,7 @@
  * making them available to the pipeline system.
  */
 
+import { exactText, parseExact, parseNumberExact, stringifyExact } from "../../services/pipeline/exactJson";
 import { operationRegistry } from "../../services/pipeline/OperationRegistry";
 import { OperationDefinition } from "../../services/pipeline/types";
 import { parseUrl, composeUrl, toCurl } from "./utils/urlUtils";
@@ -330,7 +331,7 @@ const urlParserOperations: OperationDefinition[] = [
 
       let data: Record<string, unknown>;
       try {
-        data = JSON.parse(input);
+        data = parseExact(input) as Record<string, unknown>;
       } catch (e) {
         throw new Error(`Invalid JSON input: ${(e as Error).message}`);
       }
@@ -354,20 +355,20 @@ const urlParserOperations: OperationDefinition[] = [
           switch (arrayFormat) {
             case "brackets":
               value.forEach(v => {
-                pairs.push(`${encode(key)}[]=${encode(String(v))}`);
+                pairs.push(`${encode(key)}[]=${encode(exactText(v))}`);
               });
               break;
             case "indices":
               value.forEach((v, i) => {
-                pairs.push(`${encode(key)}[${i}]=${encode(String(v))}`);
+                pairs.push(`${encode(key)}[${i}]=${encode(exactText(v))}`);
               });
               break;
             case "comma":
-              pairs.push(`${encode(key)}=${value.map(v => encode(String(v))).join(',')}`);
+              pairs.push(`${encode(key)}=${value.map(v => encode(exactText(v))).join(',')}`);
               break;
             default: // repeat
               value.forEach(v => {
-                pairs.push(`${encode(key)}=${encode(String(v))}`);
+                pairs.push(`${encode(key)}=${encode(exactText(v))}`);
               });
           }
         } else if (typeof value === 'object') {
@@ -376,7 +377,7 @@ const urlParserOperations: OperationDefinition[] = [
             addPair(`${key}.${k}`, v);
           }
         } else {
-          pairs.push(`${encode(key)}=${encode(String(value))}`);
+          pairs.push(`${encode(key)}=${encode(exactText(value))}`);
         }
       };
 
@@ -442,8 +443,7 @@ const urlParserOperations: OperationDefinition[] = [
           if (val.toLowerCase() === 'false') return false;
         }
         if (parseNumbers && /^-?\d+(\.\d+)?$/.test(val)) {
-          const num = parseFloat(val);
-          if (!isNaN(num)) return num;
+          return parseNumberExact(val);
         }
         return val;
       };
@@ -476,9 +476,7 @@ const urlParserOperations: OperationDefinition[] = [
         }
       });
 
-      return indent === 0
-        ? JSON.stringify(result)
-        : JSON.stringify(result, null, indent);
+      return stringifyExact(result, indent);
     },
     keywords: ["query", "querystring", "json", "params", "url", "parse"],
     icon: "Braces",

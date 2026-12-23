@@ -262,3 +262,51 @@ MIIEvQIBADANBgkqhkiG9w0BAQEFAASC
     expect(result.redactedContent).toContain("TestUser / [REDACTED_GENERIC_");
   });
 });
+
+describe("secrets in structured text", () => {
+  const LONG = "Ab3".repeat(240);
+
+  it.each([
+    ["JSON", '{\n  "password": "Winter-2026!",\n  "user": "app"\n}', ["Winter-2026!"]],
+    ["one-line JSON", '{"apiKey":"k3y-abcd-9911","token":"tok_12345abcde","n":1}', ["k3y-abcd-9911", "tok_12345abcde"]],
+    ["single quotes", "{'password': 'Winter-2026!'}", ["Winter-2026!"]],
+    ["JSON inside a string", String.raw`{"body":"{\"password\":\"Winter-2026!\"}"}`, ["Winter-2026!"]],
+    ["an escaped quote", String.raw`password = "abcdefghij\"KLMNOPQRS"`, ["abcdefghij", "KLMNOPQRS"]],
+    ["a quote in an unquoted value", "PASSWORD=abcdefghij'KLMNOPQRS", ["abcdefghij", "KLMNOPQRS"]],
+    ["a token inside a longer value", `API_SECRET="prefixsecret-ghp_${"aB3dE6".repeat(6)}-suffixsecret"`, ["prefixsecret", "ghp_", "suffixsecret"]],
+    ["a connection string", `CONNECTION_STRING="Server=db;Pwd=Tr0ub4dor&3x;AccountKey=${"aB3d".repeat(20)}=="`, ["Tr0ub4dor", "aB3daB3d"]],
+    ["a long session token", `{"SessionToken": "${LONG}"}`, [LONG.slice(0, 20), LONG.slice(-20)]],
+    ["a short password", "DB_PASSWORD=hunter2", ["hunter2"]],
+    ["a short password in JSON", '{"password":"hunter2"}', ["hunter2"]],
+    ["curl -u", "curl -u admin:Tr0ub4dor&3x https://a.test", ["Tr0ub4dor&3x"]],
+    ["a command option", "mysql --password Tr0ub4dor&3x -h db", ["Tr0ub4dor&3x"]],
+    ["XML", "<password>Tr0ub4dor&amp;3x</password>", ["Tr0ub4dor"]],
+    ["a bearer header", "Authorization: Bearer abc123def456ghi7", ["abc123def456ghi7"]],
+    ["a Shopify token", `shpat_${"0a1b2c3d".repeat(4)}`, ["0a1b2c3d"]],
+  ])("redacts %s", (_name, input, secrets) => {
+    const { redactedContent } = scanSecrets(input);
+    for (const secret of secrets) expect(redactedContent).not.toContain(secret);
+    expect(redactedContent).toContain("[REDACTED_");
+  });
+
+  it("redacts the value, not the name, when they are the same", () => {
+    expect(scanSecrets("password=password").redactedContent).toBe("password=[REDACTED_GENERIC_1]");
+  });
+
+  it("keeps JSON valid", () => {
+    const input = '{"password":"Win\\"ter-2026","url":"https://a.test/?token=abcdefghijk","next":"kept"}';
+    const output = JSON.parse(scanSecrets(input).redactedContent);
+    expect(output.next).toBe("kept");
+    expect(output.password).toMatch(/^\[REDACTED_/);
+  });
+
+  it.each([
+    '{"author": "Somebody Longname", "authority": "https-example"}',
+    '{"tokenizer": "cl100k_base_x"}',
+    '{"hasPassword": true, "password": null, "passwordMinLength": 12}',
+    "interface Login { password: string; }",
+    "Your password must be long. Password: at least 12 characters.",
+  ])("leaves %s alone", (input) => {
+    expect(scanSecrets(input).redactedContent).toBe(input);
+  });
+});

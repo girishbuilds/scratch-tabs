@@ -5,6 +5,8 @@
  * while preserving the JSON structure for documentation purposes.
  */
 
+import { isNumber } from "../../../services/pipeline/exactJson";
+
 export type DocExportMode = "keep" | "keep-one" | "mask-value" | "mask-type" | "remove";
 
 export interface PathConfig {
@@ -68,8 +70,8 @@ function maskValue(value: unknown, mode: DocExportMode): unknown {
   }
 
   if (mode === "mask-value") {
+    if (isNumber(value)) return 0;
     if (typeof value === "string") return "...";
-    if (typeof value === "number") return 0;
     if (typeof value === "boolean") return false;
     if (value === null) return null;
     if (Array.isArray(value)) return ["..."];
@@ -78,8 +80,8 @@ function maskValue(value: unknown, mode: DocExportMode): unknown {
   }
 
   if (mode === "mask-type") {
+    if (isNumber(value)) return "<number>";
     if (typeof value === "string") return "<string>";
-    if (typeof value === "number") return "<number>";
     if (typeof value === "boolean") return "<boolean>";
     if (value === null) return "<null>";
     if (Array.isArray(value)) return "<array>";

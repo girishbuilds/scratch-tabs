@@ -11,6 +11,7 @@ import {
   type JsonConflictPolicy,
   sanitizeJsonValue,
 } from "./mergeUtils";
+import { parseExact, stringifyExact } from "../../services/pipeline/exactJson";
 
 type JsonRootKind = "array" | "object";
 
@@ -54,7 +55,7 @@ const parseInputs = (
 
     let value: unknown;
     try {
-      value = JSON.parse(input.content);
+      value = parseExact(input.content);
     } catch (error) {
       return invalid(
         "json_parse_error",
@@ -109,7 +110,7 @@ export const jsonMergeStrategy: MergeStrategy = {
       );
       return {
         ok: true,
-        content: JSON.stringify(items, null, 2),
+        content: stringifyExact(items, 2),
         language: "json",
         warnings: [],
         conflicts: [],
@@ -136,7 +137,7 @@ export const jsonMergeStrategy: MergeStrategy = {
 
     return {
       ok: true,
-      content: JSON.stringify(value, null, 2),
+      content: stringifyExact(value, 2),
       language: "json",
       warnings: [],
       conflicts: conflictPaths,

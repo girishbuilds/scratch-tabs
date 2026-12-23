@@ -1,6 +1,7 @@
 import { operationRegistry } from "../../services/pipeline/OperationRegistry";
 import { OperationDefinition } from "../../services/pipeline/types";
-import { hashText } from "./utils/hashing";
+import { inputToBytes } from "../../services/pipeline/bytes";
+import { hashBytes } from "./utils/hashing";
 import { HashAlgorithm } from "./types";
 
 /**
@@ -29,12 +30,12 @@ const checksumOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "configurable",
-        execute: async (input, params) => {
-            if (!input.trim()) {
+        execute: async (input, params, context) => {
+            if (!context?.inputBytes && !input.trim()) {
                 return "";
             }
             const algorithm = (params.algorithm as HashAlgorithm) || "SHA-256";
-            const hashes = await hashText(input, [algorithm]);
+            const hashes = await hashBytes(inputToBytes(input, context), [algorithm]);
             return hashes[algorithm];
         },
         keywords: ["hash", "checksum", "md5", "sha", "crc32"],

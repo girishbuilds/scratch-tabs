@@ -1,3 +1,4 @@
+import { parseExact, stringifyExact } from "../../../../services/pipeline/exactJson";
 import React, { useState, useMemo, useCallback, useRef } from "react";
 import { BaseModal } from "../../../../components/Modals/BaseModal";
 import { Editor } from "@monaco-editor/react";
@@ -81,7 +82,7 @@ export const DocumentationExportModal: React.FC<DocumentationExportModalProps> =
   // Parse JSON once
   const parsedJson = useMemo(() => {
     try {
-      return JSON.parse(jsonString);
+      return parseExact(jsonString);
     } catch {
       return null;
     }
@@ -153,7 +154,7 @@ export const DocumentationExportModal: React.FC<DocumentationExportModalProps> =
   const transformedJsonString = useMemo(() => {
     if (transformedJson === null) return "// Invalid JSON";
     try {
-      return JSON.stringify(transformedJson, null, 2);
+      return stringifyExact(transformedJson, 2);
     } catch {
       return "// Error generating preview";
     }

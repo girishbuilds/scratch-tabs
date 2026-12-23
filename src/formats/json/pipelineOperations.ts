@@ -11,6 +11,16 @@
 import { operationRegistry } from "../../services/pipeline/OperationRegistry";
 import { OperationDefinition } from "../../services/pipeline/types";
 import {
+  exactText,
+  findInexactNumbers,
+  parseExact,
+  parseRounded,
+  ROUNDED_NUMBERS_WARNING,
+  stringifyExact,
+  stringifyRestored,
+} from "../../services/pipeline/exactJson";
+import {
+  formatJson,
   minifyJson,
   flattenJson,
   unflattenJson,
@@ -20,7 +30,17 @@ import {
   unstringifyJsonContent,
 } from "./actions/jsonOperations";
 import { JSONPath } from "jsonpath-plus";
+import { search as searchJmespath } from "jmespath";
+import { inferSchema, validateSchema, type Schema } from "./utils/schema";
 import { deepMergeJsonValues, isSafeJsonObjectKey } from "./mergeUtils";
+
+function parseJsonInput(input: string): unknown {
+  try {
+    return parseRounded(input);
+  } catch (error) {
+    throw new Error(`Invalid JSON: ${(error as Error).message}`);
+  }
+}
 
 /** True when the input is a JSON string literal (a quoted, escaped string). */
 function isJsonStringLiteral(input: string): boolean {
@@ -64,6 +84,24 @@ function findJsonPathSyntaxError(path: string): string | null {
 }
 
 /**
+ * Run a JSONPath on ordinary numbers, so that filters can compare them, and
+ * read the matches from the exact document.
+ */
+function queryJsonPathExact(path: string, json: unknown, input: string): unknown[] {
+  const exact = parseExact(input);
+  const matches = JSONPath({ path, json: json as object, resultType: "all" }) as { pointer: string; value: unknown }[];
+  return matches.map(({ pointer, value }) => {
+    // Strings are never rounded, and for `~` they are key names rather than the value at the pointer
+    if (typeof value === "string") return value;
+    return pointer
+      .split("/")
+      .slice(1)
+      .map((key) => key.replace(/~1/g, "/").replace(/~0/g, "~"))
+      .reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], exact);
+  });
+}
+
+/**
  * JSON operations for the pipeline
  */
 const jsonOperations: OperationDefinition[] = [
@@ -84,11 +122,7 @@ const jsonOperations: OperationDefinition[] = [
       },
     ],
     processingMode: "entire",
-    execute: (input, params) => {
-      const indent = (params.indent as number) ?? 2;
-      const json = JSON.parse(input);
-      return JSON.stringify(json, null, indent);
-    },
+    execute: (input, params) => formatJson(input, (params.indent as number) ?? 2),
     keywords: ["pretty", "beautify", "indent", "prettify"],
     icon: "Braces",
     source: "format",
@@ -147,7 +181,7 @@ const jsonOperations: OperationDefinition[] = [
       const output = (params.output as string) ?? "pretty";
       const indent = (params.indent as number) ?? 2;
 
-      const parsed = JSON.parse(input);
+      const parsed = parseExact(input);
 
       const sortKeys = (value: unknown, recursive: boolean): unknown => {
         if (value === null || typeof value !== "object") return value;
@@ -163,7 +197,7 @@ const jsonOperations: OperationDefinition[] = [
       };
 
       const result = sortKeys(parsed, deep);
-      return JSON.stringify(result, null, output === "pretty" ? indent : undefined);
+      return stringifyExact(result, output === "pretty" ? indent : undefined);
     },
     keywords: ["alphabetize", "order", "organize", "sort", "keys"],
     icon: "ArrowDownAZ",
@@ -286,17 +320,19 @@ const jsonOperations: OperationDefinition[] = [
       },
     ],
     processingMode: "entire",
-    execute: (input, params) => {
+    execute: (input, params, context) => {
       const path = (params.path as string) || "$";
       const outputFormat = (params.outputFormat as string) || "pretty";
       const indent = (params.indent as number) ?? 2;
 
       let json: unknown;
       try {
-        json = JSON.parse(input);
+        json = parseRounded(input);
       } catch {
         throw new Error("Invalid JSON input");
       }
+
+      if (findInexactNumbers(path).length > 0) context?.warn?.(ROUNDED_NUMBERS_WARNING);
 
       const syntaxError = findJsonPathSyntaxError(path);
       if (syntaxError) {
@@ -305,7 +341,7 @@ const jsonOperations: OperationDefinition[] = [
 
       let raw: unknown;
       try {
-        raw = JSONPath({ path, json });
+        raw = findInexactNumbers(input).length > 0 ? queryJsonPathExact(path, json, input) : JSONPath({ path, json });
       } catch (err) {
         throw new Error(
           `Invalid JSONPath "${path}": ${err instanceof Error ? err.message : String(err)}`,
@@ -320,12 +356,12 @@ const jsonOperations: OperationDefinition[] = [
 
       if (outputFormat === "lines") {
         return results
-          .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
+          .map(exactText)
           .join("\n");
       }
 
       const indentSize = outputFormat === "pretty" ? indent : undefined;
-      return JSON.stringify(results, null, indentSize);
+      return stringifyExact(results, indentSize);
     },
     keywords: ["jsonpath", "query", "filter", "extract", "jq", "select", "search"],
     icon: "Filter",
@@ -374,7 +410,7 @@ const jsonOperations: OperationDefinition[] = [
         throw new Error("At least one path is required");
       }
 
-      const source = JSON.parse(input);
+      const source = parseExact(input);
       const output: Record<string, unknown> = {};
 
       const readPath = (value: unknown, path: string): { found: boolean; value: unknown } => {
@@ -435,7 +471,7 @@ const jsonOperations: OperationDefinition[] = [
         }
       });
 
-      return JSON.stringify(output, null, indent === 0 ? undefined : indent);
+      return stringifyExact(output, indent === 0 ? undefined : indent);
     },
     keywords: ["pick", "select", "paths", "dot notation", "extract", "privacy", "scrub"],
     icon: "MousePointerClick",
@@ -467,18 +503,120 @@ const jsonOperations: OperationDefinition[] = [
     ],
     processingMode: "entire",
     execute: (input, params) => {
-      const base = JSON.parse(input);
-      const patch = JSON.parse((params.patch as string) || "{}");
+      const base = parseExact(input);
+      const patch = parseExact((params.patch as string) || "{}");
       const indent = (params.indent as number) ?? 2;
 
-      return JSON.stringify(
-        deepMergeJsonValues(base, patch, "later").value,
-        null,
-        indent,
-      );
+      return stringifyExact(deepMergeJsonValues(base, patch, "later").value, indent);
     },
     keywords: ["merge", "combine", "deep", "patch", "extend", "assign", "defaults", "mixin"],
     icon: "GitMerge",
+    source: "format",
+  },
+  {
+    id: "json.jmespath",
+    name: "JMESPath Query",
+    description: "Query and reshape JSON with a JMESPath expression (e.g. users[?age > `30`].{name: name, city: address.city})",
+    categories: ["json", "filtering"],
+    parameters: [
+      {
+        name: "query",
+        label: "JMESPath Expression",
+        type: "string",
+        default: "",
+        required: true,
+        placeholder: "users[?active].name",
+      },
+      { name: "indent", label: "Indent Size", type: "number", default: 2, min: 0, max: 8 },
+    ],
+    execute: (input, params, context) => {
+      const query = String(params.query ?? "").trim();
+      if (!query) throw new Error("A JMESPath expression is required");
+      const data = parseJsonInput(input);
+      let result: unknown;
+      try {
+        result = searchJmespath(data, query);
+      } catch (error) {
+        // The parser throws a bare TypeError on some incomplete expressions
+        const reason = error instanceof TypeError ? "syntax error" : (error as Error).message;
+        throw new Error(`Invalid JMESPath expression: ${reason}`);
+      }
+      const { json, ambiguous } = stringifyRestored(result ?? null, input, Number(params.indent ?? 2));
+      if (ambiguous) context?.warn?.(ROUNDED_NUMBERS_WARNING);
+      return json;
+    },
+    keywords: ["jmespath", "query", "filter", "select", "projection", "aws"],
+    icon: "Search",
+    source: "format",
+  },
+  {
+    id: "json.generate-schema",
+    name: "Generate JSON Schema",
+    description: "Infer a JSON Schema from sample JSON. Keys missing from some array items become optional.",
+    categories: ["json", "conversion"],
+    parameters: [
+      { name: "indent", label: "Indent Size", type: "number", default: 2, min: 0, max: 8 },
+    ],
+    execute: (input, params) =>
+      JSON.stringify(inferSchema(parseJsonInput(input)), null, Number(params.indent ?? 2)),
+    keywords: ["schema", "json schema", "infer", "generate", "types", "contract"],
+    icon: "FileJson",
+    source: "format",
+  },
+  {
+    id: "json.validate-schema",
+    name: "Validate JSON Schema",
+    description: "Check JSON against a JSON Schema and list every problem with its path",
+    categories: ["json"],
+    parameters: [
+      {
+        name: "schema",
+        label: "JSON Schema",
+        type: "textarea",
+        default: "",
+        required: true,
+        placeholder: '{"type": "object", "required": ["id"]}',
+      },
+      {
+        name: "output",
+        label: "Output",
+        type: "select",
+        default: "summary",
+        options: [
+          { value: "summary", label: "Summary" },
+          { value: "json", label: "JSON" },
+          { value: "input", label: "The Input (fail if invalid)" },
+        ],
+        description: "Choose the input to stop the pipeline when the JSON does not match",
+      },
+    ],
+    execute: (input, params, context) => {
+      const data = parseJsonInput(input);
+      const schemaText = String(params.schema ?? "");
+      let schema: Schema;
+      try {
+        schema = parseRounded(schemaText) as Schema;
+      } catch (error) {
+        throw new Error(`The schema is not valid JSON: ${(error as Error).message}`);
+      }
+      const { valid, errors, unsupported } = validateSchema(data, schema);
+      const warnings: string[] = [];
+      if (unsupported.length > 0) warnings.push(`Not checked: ${unsupported.join(", ")}`);
+      if (findInexactNumbers(input).length > 0 || findInexactNumbers(schemaText).length > 0) {
+        warnings.push(ROUNDED_NUMBERS_WARNING);
+      }
+      if (warnings.length > 0) context?.warn?.(warnings.join(". "));
+
+      const lines = errors.map(({ path, message }) => `${path} ${message}`);
+      if (params.output === "json") return JSON.stringify({ valid, errors }, null, 2);
+      if (params.output === "input") {
+        if (!valid) throw new Error(`JSON does not match the schema: ${lines.join("; ")}`);
+        return input;
+      }
+      return valid ? "Valid" : `Invalid (${errors.length} ${errors.length === 1 ? "error" : "errors"})\n${lines.join("\n")}`;
+    },
+    keywords: ["schema", "json schema", "validate", "check", "contract", "ajv"],
+    icon: "CheckCircle",
     source: "format",
   },
 ];

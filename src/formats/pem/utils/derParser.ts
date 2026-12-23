@@ -65,6 +65,10 @@ function readNode(
     }
   }
 
+  if (Number.isNaN(length) || length < 0 || offset + length > data.length) {
+    throw new Error(`DER data is cut off at offset ${offset}`);
+  }
+
   const valueOffset = offset;
   const value = data.slice(offset, offset + length);
   offset += length;

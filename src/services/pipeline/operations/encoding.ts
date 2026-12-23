@@ -1,33 +1,11 @@
 import { OperationDefinition } from "../types";
+import { type Bytes, bytesToOutput, inputToBytes } from "../bytes";
 import punycode from 'punycode/';
-
-// === UTF-8 byte helpers (hex / binary operations) ===
-function toUtf8Bytes(input: string): number[] {
-    return typeof TextEncoder !== 'undefined'
-        ? Array.from(new TextEncoder().encode(input))
-        : Array.from(input).map(c => c.charCodeAt(0) & 0xff);
-}
-
-/** Decode bytes as UTF-8; fall back to Latin-1 when the bytes are not valid UTF-8. */
-function fromUtf8Bytes(bytes: number[]): string {
-    if (typeof TextDecoder !== 'undefined') {
-        try {
-            return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes));
-        } catch {
-            // not valid UTF-8, fall through
-        }
-    }
-    return bytes.map(b => String.fromCharCode(b)).join('');
-}
 
 // === Base32 helpers (RFC 4648) ===
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-function encodeBase32(input: string, padding: boolean): string {
-    const bytes = typeof TextEncoder !== 'undefined'
-        ? Array.from(new TextEncoder().encode(input))
-        : Array.from(input).map(c => c.charCodeAt(0) & 0xff);
-
+function encodeBase32(bytes: Uint8Array, padding: boolean): string {
     let bits = 0;
     let value = 0;
     let output = '';
@@ -52,7 +30,7 @@ function encodeBase32(input: string, padding: boolean): string {
     return output;
 }
 
-function decodeBase32(input: string): string {
+function decodeBase32(input: string): Bytes {
     const clean = input.toUpperCase().replace(/=+$/, '').replace(/\s/g, '');
     const bytes: number[] = [];
     let bits = 0;
@@ -69,20 +47,13 @@ function decodeBase32(input: string): string {
         }
     }
 
-    if (typeof TextDecoder !== 'undefined') {
-        return new TextDecoder().decode(new Uint8Array(bytes));
-    }
-    return bytes.map(b => String.fromCharCode(b)).join('');
+    return new Uint8Array(bytes);
 }
 
 // === Base58 helpers (Bitcoin alphabet) ===
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
-function encodeBase58(input: string): string {
-    const bytes = typeof TextEncoder !== 'undefined'
-        ? Array.from(new TextEncoder().encode(input))
-        : Array.from(input).map(c => c.charCodeAt(0) & 0xff);
-
+function encodeBase58(bytes: Uint8Array): string {
     let leadingZeros = 0;
     while (leadingZeros < bytes.length && bytes[leadingZeros] === 0) leadingZeros++;
 
@@ -98,7 +69,7 @@ function encodeBase58(input: string): string {
     return '1'.repeat(leadingZeros) + result.join('');
 }
 
-function decodeBase58(input: string): string {
+function decodeBase58(input: string): Bytes {
     const clean = input.replace(/\s/g, '');
 
     let leadingZeros = 0;
@@ -119,20 +90,13 @@ function decodeBase58(input: string): string {
 
     const allBytes = new Uint8Array([...new Array(leadingZeros).fill(0), ...bytes]);
 
-    if (typeof TextDecoder !== 'undefined') {
-        return new TextDecoder().decode(allBytes);
-    }
-    return Array.from(allBytes).map(b => String.fromCharCode(b)).join('');
+    return allBytes;
 }
 
 // === Base62 helpers (0–9A–Za–z alphabet) ===
 const BASE62_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
-function encodeBase62(input: string): string {
-    const bytes = typeof TextEncoder !== 'undefined'
-        ? Array.from(new TextEncoder().encode(input))
-        : Array.from(input).map(c => c.charCodeAt(0) & 0xff);
-
+function encodeBase62(bytes: Uint8Array): string {
     let leadingZeros = 0;
     while (leadingZeros < bytes.length && bytes[leadingZeros] === 0) leadingZeros++;
 
@@ -148,7 +112,7 @@ function encodeBase62(input: string): string {
     return '0'.repeat(leadingZeros) + result.join('');
 }
 
-function decodeBase62(input: string): string {
+function decodeBase62(input: string): Bytes {
     const clean = input.replace(/\s/g, '');
 
     let leadingZeros = 0;
@@ -169,23 +133,16 @@ function decodeBase62(input: string): string {
 
     const allBytes = new Uint8Array([...new Array(leadingZeros).fill(0), ...bytes]);
 
-    if (typeof TextDecoder !== 'undefined') {
-        return new TextDecoder().decode(allBytes);
-    }
-    return Array.from(allBytes).map(b => String.fromCharCode(b)).join('');
+    return allBytes;
 }
 
 // === Ascii85 (Base85 / Adobe) helpers ===
 
-function encodeBase85(input: string): string {
-    const bytes: number[] = typeof TextEncoder !== 'undefined'
-        ? Array.from(new TextEncoder().encode(input))
-        : Array.from(input).map(c => c.charCodeAt(0) & 0xff);
-
+function encodeBase85(bytes: Uint8Array): string {
     const parts: string[] = ['<~'];
 
     for (let i = 0; i < bytes.length; i += 4) {
-        const chunk = bytes.slice(i, i + 4);
+        const chunk = Array.from(bytes.slice(i, i + 4));
         const n = chunk.length;
         while (chunk.length < 4) chunk.push(0);
 
@@ -208,7 +165,7 @@ function encodeBase85(input: string): string {
     return parts.join('');
 }
 
-function decodeBase85(input: string): string {
+function decodeBase85(input: string): Bytes {
     let clean = input.trim();
     if (clean.startsWith('<~')) clean = clean.slice(2);
     if (clean.endsWith('~>')) clean = clean.slice(0, -2);
@@ -239,10 +196,7 @@ function decodeBase85(input: string): string {
         bytes.push(...outBytes.slice(0, chunkLen - 1));
     }
 
-    if (typeof TextDecoder !== 'undefined') {
-        return new TextDecoder().decode(new Uint8Array(bytes));
-    }
-    return bytes.map(b => String.fromCharCode(b)).join('');
+    return new Uint8Array(bytes);
 }
 
 // === Morse code lookup tables ===
@@ -335,11 +289,11 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const delimiter = (params.delimiter as string) || "none";
             const uppercase = params.uppercase ?? true;
 
-            const hexChars = toUtf8Bytes(input).map(byte => {
+            const hexChars = Array.from(inputToBytes(input, context), byte => {
                 const hex = byte.toString(16).padStart(2, '0');
                 return uppercase ? hex.toUpperCase() : hex;
             });
@@ -376,7 +330,7 @@ export const encodingOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const delimiter = (params.delimiter as string) || "auto";
             let cleanInput = input;
 
@@ -409,7 +363,7 @@ export const encodingOperations: OperationDefinition[] = [
                     bytes.push(byteVal);
                 }
             }
-            return fromUtf8Bytes(bytes);
+            return bytesToOutput(Uint8Array.from(bytes), context);
         },
         keywords: ["hex", "decode", "binary", "convert"],
         source: "core",
@@ -832,10 +786,10 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const delimiter = (params.delimiter as string) || "space";
             const sep = delimiter === "newline" ? "\n" : delimiter === "comma" ? "," : delimiter === "none" ? "" : " ";
-            return toUtf8Bytes(input)
+            return Array.from(inputToBytes(input, context))
                 .map(byte => byte.toString(2).padStart(8, '0'))
                 .join(sep);
         },
@@ -863,7 +817,7 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const delimiter = (params.delimiter as string) || "auto";
             let groups: string[];
 
@@ -899,7 +853,7 @@ export const encodingOperations: OperationDefinition[] = [
 
             // Normal case: every group is a byte, decode as UTF-8
             if (codes.every(code => code <= 0xff)) {
-                return fromUtf8Bytes(codes);
+                return bytesToOutput(Uint8Array.from(codes), context);
             }
             // Wider groups are treated as code points
             return codes
@@ -931,9 +885,9 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const delimiter = (params.delimiter as string) || "space";
-            const octChars = Array.from(input).map(char => char.charCodeAt(0).toString(8));
+            const octChars = Array.from(inputToBytes(input, context), byte => byte.toString(8));
             switch (delimiter) {
                 case "none": return octChars.join('');
                 case "backslash": return octChars.map(o => '\\' + o).join('');
@@ -964,7 +918,7 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const delimiter = (params.delimiter as string) || "auto";
             let groups: string[];
 
@@ -981,13 +935,19 @@ export const encodingOperations: OperationDefinition[] = [
                 else groups = t.split(/\s+/);
             }
 
-            return groups
+            const codes = groups
                 .map(g => g.trim())
                 .filter(g => g.length > 0)
-                .map(g => {
-                    const code = parseInt(g, 8);
-                    return isNaN(code) ? '' : String.fromCharCode(code);
-                })
+                .map(g => parseInt(g, 8))
+                .filter(code => !isNaN(code));
+
+            // Normal case: every group is a byte, decode as UTF-8
+            if (codes.every(code => code <= 0xff)) {
+                return bytesToOutput(Uint8Array.from(codes), context);
+            }
+            // Wider groups are treated as code points
+            return codes
+                .map(code => (code > 0x10FFFF ? '' : String.fromCodePoint(code)))
                 .join('');
         },
         keywords: ["octal", "decode", "convert", "base8"],
@@ -1010,8 +970,8 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input, params) => {
-            return encodeBase32(input, (params.padding ?? true) as boolean);
+        execute: (input, params, context) => {
+            return encodeBase32(inputToBytes(input, context), (params.padding ?? true) as boolean);
         },
         keywords: ["base32", "encode", "rfc4648", "totp"],
         source: "core",
@@ -1031,8 +991,8 @@ export const encodingOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: (input) => {
-            return decodeBase32(input);
+        execute: (input, _params, context) => {
+            return bytesToOutput(decodeBase32(input), context);
         },
         keywords: ["base32", "decode", "rfc4648", "totp"],
         source: "core",
@@ -1046,8 +1006,8 @@ export const encodingOperations: OperationDefinition[] = [
         categories: ["encoding"],
         parameters: [],
         processingMode: "entire",
-        execute: (input) => {
-            return encodeBase58(input);
+        execute: (input, _params, context) => {
+            return encodeBase58(inputToBytes(input, context));
         },
         keywords: ["base58", "encode", "bitcoin", "ipfs", "wallet"],
         source: "core",
@@ -1059,8 +1019,8 @@ export const encodingOperations: OperationDefinition[] = [
         categories: ["encoding"],
         parameters: [],
         processingMode: "entire",
-        execute: (input) => {
-            return decodeBase58(input);
+        execute: (input, _params, context) => {
+            return bytesToOutput(decodeBase58(input), context);
         },
         keywords: ["base58", "decode", "bitcoin", "ipfs", "wallet"],
         source: "core",
@@ -1072,7 +1032,7 @@ export const encodingOperations: OperationDefinition[] = [
         categories: ["encoding"],
         parameters: [],
         processingMode: "entire",
-        execute: (input) => encodeBase62(input),
+        execute: (input, _params, context) => encodeBase62(inputToBytes(input, context)),
         keywords: ["base62", "encode", "url", "shortener", "youtube", "id", "compact"],
         source: "core",
     },
@@ -1083,7 +1043,7 @@ export const encodingOperations: OperationDefinition[] = [
         categories: ["encoding"],
         parameters: [],
         processingMode: "entire",
-        execute: (input) => decodeBase62(input),
+        execute: (input, _params, context) => bytesToOutput(decodeBase62(input), context),
         keywords: ["base62", "decode", "url", "shortener", "youtube", "id"],
         source: "core",
     },
@@ -1285,7 +1245,7 @@ export const encodingOperations: OperationDefinition[] = [
         categories: ["encoding"],
         parameters: [],
         processingMode: "entire",
-        execute: (input) => encodeBase85(input),
+        execute: (input, _params, context) => encodeBase85(inputToBytes(input, context)),
         keywords: ["base85", "ascii85", "encode", "pdf", "postscript", "adobe"],
         source: "core",
     },
@@ -1296,7 +1256,7 @@ export const encodingOperations: OperationDefinition[] = [
         categories: ["encoding"],
         parameters: [],
         processingMode: "entire",
-        execute: (input) => decodeBase85(input),
+        execute: (input, _params, context) => bytesToOutput(decodeBase85(input), context),
         keywords: ["base85", "ascii85", "decode", "pdf", "postscript", "adobe"],
         source: "core",
     },

@@ -1,3 +1,5 @@
+import { exactText, parseExact, stringifyExact } from "../../../services/pipeline/exactJson";
+
 /**
  * World-Class CSV Export for JSON Data
  *
@@ -29,7 +31,7 @@ function flattenToSingleRow(
   options: CsvOptions
 ): Record<string, any> {
   if (Array.isArray(data)) {
-    return { value: JSON.stringify(data) };
+    return { value: stringifyExact(data) };
   }
   return (
     flattenAndExpand(data, { ...options, arrayExpansion: "stringify" })[0] || {}
@@ -77,7 +79,7 @@ function flattenAndExpand(
       }
     } else {
       // Primitive value or array to stringify
-      baseObject[key] = Array.isArray(value) ? JSON.stringify(value) : value;
+      baseObject[key] = Array.isArray(value) ? stringifyExact(value) : value;
     }
   }
 
@@ -144,7 +146,7 @@ function flattenAndExpand(
   ) {
     for (const { key, values } of arraysToExpand.slice(1)) {
       rows.forEach((row) => {
-        row[key] = JSON.stringify(values);
+        row[key] = stringifyExact(values);
       });
     }
   }
@@ -159,7 +161,7 @@ function flattenAndExpand(
 function escapeCsvValue(value: any, delimiter: string): string {
   if (value === null || value === undefined) return "";
 
-  const str = String(value);
+  const str = exactText(value);
 
   // If value contains delimiter, quotes, or newlines, wrap in quotes
   if (str.includes(delimiter) || str.includes('"') || str.includes("\n")) {
@@ -185,7 +187,7 @@ export function convertToCsv(
   try {
     // Parse if string, otherwise use as-is
     const json =
-      typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+      typeof jsonString === "string" ? parseExact(jsonString) : jsonString;
 
     // Flatten and expand the data
     const flatData = flattenAndExpand(json, finalOptions);

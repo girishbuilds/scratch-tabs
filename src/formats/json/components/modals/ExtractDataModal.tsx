@@ -6,6 +6,7 @@ import { Tab } from "../../../../types";
 import { createTab } from "../../../../utils/tabUtils";
 import { useDebounce } from "../../../../hooks/useDebounce";
 import { extractData } from "../../utils/jsonQuery";
+import { stringifyExact } from "../../../../services/pipeline/exactJson";
 import { useThemeStore } from "../../../../stores/themeStore";
 
 interface ExtractDataModalProps {
@@ -39,7 +40,7 @@ export const ExtractDataModal: React.FC<ExtractDataModalProps> = ({
   }, [jsonString, debouncedArrayPath, debouncedProperty, debouncedCondition]);
 
   const resultsString = useMemo(() => {
-    return JSON.stringify(results, null, 2);
+    return stringifyExact(results, 2);
   }, [results]);
 
   const handleCopy = useCallback(async () => {

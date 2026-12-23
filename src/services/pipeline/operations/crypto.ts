@@ -1,5 +1,6 @@
 import { OperationDefinition } from "../types";
 import { operationRegistry } from "../OperationRegistry";
+import { bytesToOutput, inputToBytes } from "../bytes";
 
 // === RIPEMD-160 pure JS (browser fallback) ===
 // Used when Node.js crypto is unavailable (browser environment).
@@ -88,11 +89,8 @@ function keccakF1600(st: bigint[]): void {
     }
 }
 
-function keccak256Pure(input: string): string {
+function keccak256Pure(msgBytes: Uint8Array): string {
     const RATE = 136;
-    const msgBytes = typeof TextEncoder !== 'undefined'
-        ? new TextEncoder().encode(input)
-        : Uint8Array.from(Array.from(input).map(c => c.charCodeAt(0)));
     const padLen = RATE - (msgBytes.length % RATE);
     const padded = new Uint8Array(msgBytes.length + padLen);
     padded.set(msgBytes);
@@ -248,14 +246,14 @@ export const cryptoOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "configurable",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const algorithm = (params.algorithm as string) || "SHA-256";
             const outputFormat = (params.outputFormat as string) || "hex";
 
             const hasWebCrypto = typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined';
 
             if (hasWebCrypto) {
-                const data = new TextEncoder().encode(input);
+                const data = inputToBytes(input, context);
                 const hashBuffer = await crypto.subtle.digest(algorithm, data);
                 const hashArray = new Uint8Array(hashBuffer);
 
@@ -274,7 +272,7 @@ export const cryptoOperations: OperationDefinition[] = [
                     'SHA-512': 'sha512',
                 };
                 const hash = nodeCrypto.createHash(algoMap[algorithm] || 'sha256');
-                hash.update(input);
+                hash.update(inputToBytes(input, context));
                 return hash.digest(outputFormat === 'base64' ? 'base64' : 'hex');
             }
         },
@@ -321,7 +319,7 @@ export const cryptoOperations: OperationDefinition[] = [
             }
         ],
         processingMode: "entire",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const key = (params.key as string) ?? "";
             const algorithm = (params.algorithm as string) ?? "SHA-256";
             const outputFormat = (params.outputFormat as string) ?? "hex";
@@ -340,7 +338,7 @@ export const cryptoOperations: OperationDefinition[] = [
                 if (hasWebCrypto) {
                     const encoder = new TextEncoder();
                     const keyBuffer = encoder.encode(key);
-                    const dataBuffer = encoder.encode(input);
+                    const dataBuffer = inputToBytes(input, context);
 
                     // Import the key
                     const cryptoKey = await crypto.subtle.importKey(
@@ -383,7 +381,7 @@ export const cryptoOperations: OperationDefinition[] = [
                     };
 
                     const hmac = nodeCrypto.createHmac(algoMap[algorithm] || 'sha256', key);
-                    hmac.update(input);
+                    hmac.update(inputToBytes(input, context));
 
                     if (outputFormat === 'base64') {
                         return hmac.digest('base64');
@@ -428,7 +426,7 @@ export const cryptoOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "entire",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const passphrase = (params.passphrase as string) ?? "";
             const outputFormat = (params.outputFormat as string) ?? "base64";
 
@@ -462,7 +460,7 @@ export const cryptoOperations: OperationDefinition[] = [
                 );
                 // Web Crypto appends the 16-byte auth tag at the end of the ciphertext buffer
                 const ciphertextAndTag = new Uint8Array(
-                    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(input)),
+                    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, inputToBytes(input, context)),
                 );
                 combined = new Uint8Array(16 + 12 + ciphertextAndTag.byteLength);
                 combined.set(salt, 0);
@@ -474,7 +472,7 @@ export const cryptoOperations: OperationDefinition[] = [
                 const iv = nc.randomBytes(12);
                 const key = nc.pbkdf2Sync(passphrase, salt, 100_000, 32, "sha256");
                 const cipher = nc.createCipheriv("aes-256-gcm", key, iv);
-                const ciphertext = Buffer.concat([cipher.update(input, "utf8"), cipher.final()]);
+                const ciphertext = Buffer.concat([cipher.update(inputToBytes(input, context)), cipher.final()]);
                 // Store ciphertext first, then auth tag — matches Web Crypto layout
                 const authTag = cipher.getAuthTag();
                 const buf = Buffer.concat([salt, iv, ciphertext, authTag]);
@@ -518,7 +516,7 @@ export const cryptoOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "entire",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const passphrase = (params.passphrase as string) ?? "";
             const inputFormat = (params.inputFormat as string) ?? "base64";
 
@@ -573,7 +571,7 @@ export const cryptoOperations: OperationDefinition[] = [
                         key,
                         ciphertextAndTag,
                     );
-                    return new TextDecoder().decode(plaintext);
+                    return bytesToOutput(new Uint8Array(plaintext), context);
                 } catch {
                     throw new Error("Decryption failed — wrong passphrase or corrupted ciphertext");
                 }
@@ -585,7 +583,7 @@ export const cryptoOperations: OperationDefinition[] = [
                 const decipher = nc.createDecipheriv("aes-256-gcm", key, Buffer.from(iv));
                 decipher.setAuthTag(authTag);
                 try {
-                    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+                    return bytesToOutput(Uint8Array.from(Buffer.concat([decipher.update(ciphertext), decipher.final()])), context);
                 } catch {
                     throw new Error("Decryption failed — wrong passphrase or corrupted ciphertext");
                 }
@@ -614,7 +612,7 @@ export const cryptoOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "configurable",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const outputFormat = (params.outputFormat as string) || "hex";
 
             // RIPEMD-160 is not in WebCrypto — use Node.js crypto where available,
@@ -623,17 +621,14 @@ export const cryptoOperations: OperationDefinition[] = [
                 const nodeCrypto = await import(/* @vite-ignore */ "crypto");
                 if (typeof nodeCrypto.createHash === "function") {
                     const hash = nodeCrypto.createHash("ripemd160");
-                    hash.update(input);
+                    hash.update(inputToBytes(input, context));
                     return hash.digest(outputFormat === "base64" ? "base64" : "hex");
                 }
             } catch {
                 // Browser environment — fall through to pure JS
             }
 
-            const bytes = typeof TextEncoder !== "undefined"
-                ? new TextEncoder().encode(input)
-                : Uint8Array.from(Array.from(input).map(c => c.charCodeAt(0)));
-            const hex = ripemd160Pure(bytes);
+            const hex = ripemd160Pure(inputToBytes(input, context));
             if (outputFormat === "base64") {
                 const raw = new Uint8Array(20);
                 for (let i = 0; i < 20; i++) raw[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
@@ -666,9 +661,9 @@ export const cryptoOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "configurable",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const outputFormat = (params.outputFormat as string) || "hex";
-            const hex = keccak256Pure(input);
+            const hex = keccak256Pure(inputToBytes(input, context));
             if (outputFormat === "base64") {
                 const raw = new Uint8Array(32);
                 for (let i = 0; i < 32; i++) raw[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
@@ -701,7 +696,7 @@ export const cryptoOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "entire",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const pem = ((params.publicKey as string) ?? "").trim();
             if (!pem) throw new Error("Public key (PEM) is required");
 
@@ -722,7 +717,7 @@ export const cryptoOperations: OperationDefinition[] = [
                     const ciphertext = await crypto.subtle.encrypt(
                         { name: "RSA-OAEP" },
                         key,
-                        new TextEncoder().encode(input),
+                        inputToBytes(input, context),
                     );
                     return bytesToBase64(new Uint8Array(ciphertext));
                 } catch (e) {
@@ -744,7 +739,7 @@ export const cryptoOperations: OperationDefinition[] = [
                     padding: nc.constants.RSA_PKCS1_OAEP_PADDING,
                     oaepHash: "sha256",
                 },
-                Buffer.from(input, "utf8"),
+                Buffer.from(inputToBytes(input, context)),
             );
             return encrypted.toString("base64");
         },
@@ -779,7 +774,7 @@ export const cryptoOperations: OperationDefinition[] = [
             },
         ],
         processingMode: "entire",
-        execute: async (input, params) => {
+        execute: async (input, params, context) => {
             const pem = ((params.privateKey as string) ?? "").trim();
             if (!pem) throw new Error("Private key (PEM) is required");
 
@@ -814,7 +809,7 @@ export const cryptoOperations: OperationDefinition[] = [
                         key,
                         cipherBytes,
                     );
-                    return new TextDecoder().decode(plaintext);
+                    return bytesToOutput(new Uint8Array(plaintext), context);
                 } catch (e) {
                     if (isPkcs1Label(pem)) {
                         throw new Error(
@@ -836,7 +831,7 @@ export const cryptoOperations: OperationDefinition[] = [
                 },
                 Buffer.from(cipherBytes),
             );
-            return decrypted.toString("utf8");
+            return bytesToOutput(Uint8Array.from(decrypted), context);
         },
         keywords: ["rsa", "decrypt", "oaep", "asymmetric", "private key", "pem", "cipher"],
         source: "core",

@@ -11,6 +11,31 @@ import {
 } from '../jsonOperations';
 
 describe('JSON Operations', () => {
+  describe.each([
+    ['formatJson', (json: string) => formatJson(json).replace(/\s/g, '')],
+    ['minifyJson', minifyJson],
+  ])('%s keeps values as written', (_name, transform) => {
+    it.each([
+      '{"id":12345678901234567890}',
+      '[-9007199254740993,1]',
+      '{"price":0.12345678901234567891}',
+      '[1e400]',
+    ])('keeps the digits of %s', (json) => {
+      expect(transform(json)).toBe(json);
+    });
+
+    it('leaves digits inside strings and keys alone', () => {
+      const json = '{"12345678901234567890":"say\\"12345678901234567890\\\\","n":12345678901234567890}';
+      expect(transform(json)).toBe(json);
+    });
+
+    it('handles a very long string next to a large number', () => {
+      const json = `{"data":"${'x'.repeat(10_000_000)}","id":12345678901234567890}`;
+      // Not toBe: a failure would print the whole string
+      expect(transform(json) === json).toBe(true);
+    });
+  });
+
   describe('formatJson', () => {
     it('should format minified JSON with proper indentation', () => {
       const input = '{"name":"test","value":123}';

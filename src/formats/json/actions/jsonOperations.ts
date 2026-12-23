@@ -1,6 +1,7 @@
 import * as monaco from "monaco-editor";
 import { unstringifyJson } from "../utils/unstringify";
 import { extractJsonFromText } from "../utils/extractJson";
+import { parseExact, stringifyExact } from "../../../services/pipeline/exactJson";
 
 /**
  * Core JSON operations that can be used across the application
@@ -29,17 +30,15 @@ export const applyEditToEditor = (
 };
 
 export const formatJson = (content: string, indentation: number = 2): string => {
-  const json = JSON.parse(content);
-  return JSON.stringify(json, null, indentation);
+  return stringifyExact(parseExact(content), indentation);
 };
 
 export const minifyJson = (content: string): string => {
-  const json = JSON.parse(content);
-  return JSON.stringify(json);
+  return stringifyExact(parseExact(content));
 };
 
 export const sortJsonKeys = (content: string, indentation: number = 2): string => {
-  const json = JSON.parse(content);
+  const json = parseExact(content);
 
   const sortObjectKeys = (obj: any): any => {
     if (obj === null) return null;
@@ -58,11 +57,11 @@ export const sortJsonKeys = (content: string, indentation: number = 2): string =
   };
 
   const sorted = sortObjectKeys(json);
-  return JSON.stringify(sorted, null, indentation);
+  return stringifyExact(sorted, indentation);
 };
 
 export const flattenJson = (content: string, indentation: number = 2): string => {
-  const json = JSON.parse(content);
+  const json = parseExact(content);
   if (typeof json !== "object" || json === null || Array.isArray(json)) {
     throw new Error("Flatten requires a JSON object.");
   }
@@ -84,11 +83,11 @@ export const flattenJson = (content: string, indentation: number = 2): string =>
   };
 
   const flattened = flatten(json);
-  return JSON.stringify(flattened, null, indentation);
+  return stringifyExact(flattened, indentation);
 };
 
 export const unflattenJson = (content: string, indentation: number = 2): string => {
-  const json = JSON.parse(content);
+  const json = parseExact(content);
   if (typeof json !== "object" || json === null || Array.isArray(json)) {
     throw new Error("Unflatten requires a flat JSON object.");
   }
@@ -111,11 +110,11 @@ export const unflattenJson = (content: string, indentation: number = 2): string 
   };
 
   const unflattened = unflatten(json);
-  return JSON.stringify(unflattened, null, indentation);
+  return stringifyExact(unflattened, indentation);
 };
 
 export const removeEmptyValues = (content: string, indentation: number = 2): string => {
-  const json = JSON.parse(content);
+  const json = parseExact(content);
 
   const removeEmpty = (obj: any): any => {
     if (Array.isArray(obj)) {
@@ -151,7 +150,7 @@ export const removeEmptyValues = (content: string, indentation: number = 2): str
   };
 
   const cleaned = removeEmpty(json) ?? {};
-  return JSON.stringify(cleaned, null, indentation);
+  return stringifyExact(cleaned, indentation);
 };
 
 export const removeComments = (content: string): string => {
@@ -253,8 +252,7 @@ export const extractJsonFromContent = (content: string): string[] => {
       return jsonExtract.content;
     } else {
       try {
-        const parsed = JSON.parse(jsonExtract.content);
-        return JSON.stringify(parsed, null, 2);
+        return formatJson(jsonExtract.content);
       } catch (e) {
         return jsonExtract.content;
       }

@@ -29,6 +29,9 @@ import "./operations/utilities";
 import "./operations/xml";
 import "./operations/network";
 import "./operations/docker";
+import "./operations/binary";
+import "./operations/aesRaw";
+import "./operations/tables";
 
 // Auto-discovery for formats/tablets is now handled in `./operations/discovery.ts`
 // which should be imported in the main application entry point (main.tsx)

@@ -1,4 +1,5 @@
 import { OperationDefinition } from "../types";
+import { bytesToOutput, inputToBytes } from "../bytes";
 
 /**
  * Logic & Math Pipeline Operations
@@ -32,9 +33,9 @@ export const logicOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const keyHex = ((params.key as string) || "").replace(/\s/g, '');
-            if (!keyHex) return input;
+            if (!keyHex) return bytesToOutput(inputToBytes(input, context), context);
 
             // Parse key bytes
             const keyBytes: number[] = [];
@@ -45,16 +46,12 @@ export const logicOperations: OperationDefinition[] = [
                 }
             }
 
-            if (keyBytes.length === 0) return input;
+            if (keyBytes.length === 0) return bytesToOutput(inputToBytes(input, context), context);
 
-            let output = '';
-            for (let i = 0; i < input.length; i++) {
-                const charCode = input.charCodeAt(i);
-                const keyByte = keyBytes[i % keyBytes.length];
-                // The bitwise XOR
-                output += String.fromCharCode(charCode ^ keyByte);
-            }
-            return output;
+            const output = inputToBytes(input, context).map(
+                (byte, i) => byte ^ keyBytes[i % keyBytes.length],
+            );
+            return bytesToOutput(output, context);
         },
         keywords: ["xor", "bitwise", "logic", "encrypt"],
         source: "core",
@@ -67,20 +64,13 @@ export const logicOperations: OperationDefinition[] = [
         parameters: [
             { name: "value", label: "Amount", type: "number", default: 0 }
         ],
-        execute: (input, params) => {
+        execute: (input, params, context) => {
             const amount = Number(params.value) || 0;
-            if (amount === 0) return input;
+            if (amount === 0) return bytesToOutput(inputToBytes(input, context), context);
 
-            let output = '';
-            for (let i = 0; i < input.length; i++) {
-                const val = input.charCodeAt(i);
-                // Keep within 0-255 range using modulo if we assume byte stream,
-                // BUT JavaScript strings are UTF-16.
-                // For malware analysis (often bytes), wrap 0-255 is common.
-                // Let's standardise on & 0xFF for 'byte' simulation.
-                output += String.fromCharCode((val - amount) & 0xFF);
-            }
-            return output;
+            // Uint8Array wraps each result to 0-255
+            const output = inputToBytes(input, context).map((byte) => byte - amount);
+            return bytesToOutput(output, context);
         },
         keywords: ["subtract", "minus", "math", "shift"],
         source: "core",

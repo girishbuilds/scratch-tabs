@@ -73,3 +73,39 @@ describe("detectMagicBytes", () => {
     expect(result).toBeNull();
   });
 });
+
+describe("formats that share a signature", () => {
+  const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
+  const box = (brand: string) => [0, 0, 0, 0x18, ...ascii("ftyp"), ...ascii(brand), 0, 0, 0, 0];
+  const tar = [...new Array(257).fill(0x61), ...ascii("ustar"), 0, 0x30, 0x30];
+
+  it.each([
+    ["HEIC Image", box("heic")],
+    ["HEIC Image", box("mif1")],
+    ["AVIF Image", box("avif")],
+    ["QuickTime Video", box("qt  ")],
+    ["M4A Audio", box("M4A ")],
+    ["MP4 Video", box("isom")],
+    ["Mach-O Universal Binary", [0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 2]],
+    ["Java Class File", [0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 0x34]],
+    ["TAR Archive", tar],
+    ["WebAssembly Module", [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]],
+    ["BMP Image", [0x42, 0x4d, 0x3a, 0, 0, 0, 0, 0, 0, 0, 0x36, 0, 0, 0]],
+    ["TIFF Image", [0x49, 0x49, 0x2a, 0, 8, 0, 0, 0]],
+    ["TIFF Image", [0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8]],
+    ["TrueType Font", [0, 1, 0, 0, 0, 0x0c, 0, 0x80]],
+    ["OpenType Font", ascii("OTTO")],
+    ["WOFF2 Font", ascii("wOF2")],
+    ["WebP Image", [...ascii("RIFF"), 1, 0, 0, 0, ...ascii("WEBP")]],
+    ["AVI Video", [...ascii("RIFF"), 1, 0, 0, 0, ...ascii("AVI ")]],
+    ["Zstandard Archive", [0x28, 0xb5, 0x2f, 0xfd]],
+    ["Text (UTF-16)", [0xff, 0xfe, 0x68, 0]],
+    ["Text (UTF-16)", [0xfe, 0xff, 0, 0x68]],
+  ])("%s", (type, bytes) => {
+    expect(detectMagicBytes(Uint8Array.from(bytes))?.type).toBe(type);
+  });
+
+  it("does not take text starting with BM for an image", () => {
+    expect(detectMagicBytes(Uint8Array.from(ascii("BMW is a car maker")))).toBeNull();
+  });
+});

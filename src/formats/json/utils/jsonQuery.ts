@@ -1,3 +1,5 @@
+import { exactText, isInexactNumber, parseExact, parseRounded } from "../../../services/pipeline/exactJson";
+
 /**
  * Safely retrieves a nested value from an object using a string path.
  * Handles both dot notation and bracket notation for arrays.
@@ -32,9 +34,10 @@ function getObjectByPath(obj: any, path: string): any {
  * Supports operators: ==, !=, >, <, >=, <=
  * @param item The object to evaluate.
  * @param condition The condition string (e.g., 'age >= 18').
+ * @param exactItem The same object with its numbers unrounded.
  * @returns True if the condition is met, false otherwise.
  */
-function evaluateCondition(item: object, condition: string): boolean {
+function evaluateCondition(item: object, condition: string, exactItem: unknown): boolean {
   const match = condition.match(
     /^\s*([a-zA-Z0-9_.-]+)\s*(==|!=|>=|<=|>|<)\s*(.*)\s*$/,
   );
@@ -46,6 +49,10 @@ function evaluateCondition(item: object, condition: string): boolean {
   if (itemValue === undefined) return false;
 
   let conditionValue: any = rawValue.trim();
+  // Large numbers can round to the same value, so compare their digits
+  if ((operator === '==' || operator === '!=') && isInexactNumber(conditionValue)) {
+    return (exactText(getObjectByPath(exactItem, key)) === conditionValue) === (operator === '==');
+  }
   // Attempt to parse value as number or boolean, otherwise treat as string
   if (!isNaN(Number(conditionValue)) && !isNaN(parseFloat(conditionValue))) {
     conditionValue = parseFloat(conditionValue);
@@ -80,7 +87,7 @@ function evaluateCondition(item: object, condition: string): boolean {
  * Extracts data from a JSON string based on specified criteria.
  * @param jsonString The raw JSON string.
  * @param config Configuration for extraction.
- * @returns An array of extracted values.
+ * @returns An array of extracted values. Write them with stringifyExact.
  */
 export function extractData(
   jsonString: string,
@@ -95,19 +102,20 @@ export function extractData(
   }
 
   try {
-    const json = JSON.parse(jsonString);
-    const targetArray = getObjectByPath(json, config.arrayPath);
+    const targetArray = getObjectByPath(parseRounded(jsonString), config.arrayPath);
 
     if (!Array.isArray(targetArray)) {
       return { results: [], error: `Path "${config.arrayPath}" does not lead to an array.` };
     }
 
-    const results = targetArray
-      .filter((item) =>
-        typeof item === 'object' && item !== null
-          ? !config.condition || evaluateCondition(item, config.condition)
-          : false, // Only filter objects
-      )
+    const exactArray = getObjectByPath(parseExact(jsonString), config.arrayPath) as unknown[];
+    const results = exactArray
+      .filter((exactItem, index) => {
+        const item = targetArray[index];
+        return typeof item === 'object' && item !== null
+          ? !config.condition || evaluateCondition(item, config.condition, exactItem)
+          : false; // Only filter objects
+      })
       .map((item) => getObjectByPath(item, config.propertyToExtract))
       .filter((value) => value !== undefined); // Remove items where the property didn't exist
 

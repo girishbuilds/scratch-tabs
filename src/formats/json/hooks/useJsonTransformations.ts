@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import * as monaco from "monaco-editor";
+import { parseExact, stringifyExact } from "../../../services/pipeline/exactJson";
 
 export const useJsonTransformations = (
   editor: monaco.editor.IStandaloneCodeEditor | null,
@@ -27,14 +28,14 @@ export const useJsonTransformations = (
     try {
       const content = editor.getValue();
 
-      const json = JSON.parse(content);
+      const json = parseExact(content);
 
       const toCamelCase = (str: string): string => {
         return str.replace(/[-_]([a-z])/g, (g) => g[1].toUpperCase());
       };
 
       const transformed = transformKeys(json, toCamelCase);
-      editor.setValue(JSON.stringify(transformed, null, 2));
+      editor.setValue(stringifyExact(transformed, 2));
     } catch (error) {
       console.error("Failed to convert to camelCase:", error);
     }
@@ -45,7 +46,7 @@ export const useJsonTransformations = (
     try {
       const content = editor.getValue();
 
-      const json = JSON.parse(content);
+      const json = parseExact(content);
 
       const toSnakeCase = (str: string): string => {
         return str
@@ -55,7 +56,7 @@ export const useJsonTransformations = (
       };
 
       const transformed = transformKeys(json, toSnakeCase);
-      editor.setValue(JSON.stringify(transformed, null, 2));
+      editor.setValue(stringifyExact(transformed, 2));
     } catch (error) {
       console.error("Failed to convert to snake_case:", error);
     }
@@ -66,7 +67,7 @@ export const useJsonTransformations = (
     try {
       const content = editor.getValue();
 
-      const json = JSON.parse(content);
+      const json = parseExact(content);
 
       const toKebabCase = (str: string): string => {
         return str
@@ -77,7 +78,7 @@ export const useJsonTransformations = (
       };
 
       const transformed = transformKeys(json, toKebabCase);
-      editor.setValue(JSON.stringify(transformed, null, 2));
+      editor.setValue(stringifyExact(transformed, 2));
     } catch (error) {
       console.error("Failed to convert to kebab-case:", error);
     }

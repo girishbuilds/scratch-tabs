@@ -23,6 +23,7 @@ import {
   transformToKebabCase,
   transformToSnakeCase,
 } from "../actions/jsonTransformations";
+import { parseExact } from "../../../services/pipeline/exactJson";
 import { generateJsonSchema } from "../utils/jsonSchema";
 import type { ToolbarMenuSection } from "../views/components/ToolbarMenu";
 import { useJsonModals } from "./useJsonModals";
@@ -182,7 +183,7 @@ export const useToolbarActions = ({ editor, tabId, addTab, indentation }: UseToo
           label: "YAML",
           onSelect: () =>
             withContent("convert to YAML", async (content) => {
-              const json = JSON.parse(content);
+              const json = parseExact(content);
               const { convertToYaml } = await import("../utils/generateYaml");
               showGenerated([{ title: "Converted YAML", content: convertToYaml(json), language: "yaml" }]);
             }),
@@ -191,7 +192,7 @@ export const useToolbarActions = ({ editor, tabId, addTab, indentation }: UseToo
           label: "XML",
           onSelect: () =>
             withContent("convert to XML", async (content) => {
-              const json = JSON.parse(content);
+              const json = parseExact(content);
               const { convertToXml } = await import("../utils/generateXml");
               showGenerated([{ title: "Converted XML", content: convertToXml(json), language: "xml" }]);
             }),
