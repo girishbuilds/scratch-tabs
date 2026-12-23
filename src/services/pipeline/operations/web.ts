@@ -1,4 +1,5 @@
 import { OperationDefinition } from "../types";
+import { base64ToBytes, bytesToText } from "../bytes";
 import { operationRegistry } from "../OperationRegistry";
 
 /**
@@ -98,20 +99,8 @@ export const webOperations: OperationDefinition[] = [
             }
 
             try {
-                // Decode Base64Url (not standard Base64)
-                const base64UrlDecode = (str: string): string => {
-                    // Replace URL-safe characters
-                    let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
-                    // Pad with = to make length multiple of 4
-                    while (base64.length % 4) {
-                        base64 += '=';
-                    }
-                    // Decode and parse
-                    return atob(base64);
-                };
-
-                const header = JSON.parse(base64UrlDecode(parts[0]));
-                const payload = JSON.parse(base64UrlDecode(parts[1]));
+                const header = JSON.parse(bytesToText(base64ToBytes(parts[0])));
+                const payload = JSON.parse(bytesToText(base64ToBytes(parts[1])));
                 const signature = parts[2]; // Keep signature encoded
 
                 // Add human-readable timestamps to payload if present

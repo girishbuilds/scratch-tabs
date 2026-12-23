@@ -18,7 +18,8 @@ interface CandidateMatch {
 }
 
 function cloneRegex(regex: RegExp): RegExp {
-  return new RegExp(regex.source, regex.flags.includes("g") ? regex.flags : `${regex.flags}g`);
+  // "d" gives the position of each group
+  return new RegExp(regex.source, [...new Set([...regex.flags, "g", "d"])].join(""));
 }
 
 function collectRuleMatches(input: string): CandidateMatch[] {
@@ -28,10 +29,11 @@ function collectRuleMatches(input: string): CandidateMatch[] {
     const regex = cloneRegex(rule.regex);
     let match: RegExpExecArray | null;
     while ((match = regex.exec(input)) !== null) {
-      const groupIndex = rule.secretGroup ?? 1;
-      const value = match[groupIndex] ?? match.slice(1).find(Boolean) ?? match[0];
-      const groupOffset = match[0].indexOf(value);
-      const start = match.index + Math.max(0, groupOffset);
+      const preferred = rule.secretGroup ?? 1;
+      const group = match[preferred] !== undefined ? preferred : Math.max(0, match.findIndex((text, i) => i > 0 && text));
+      const value = match[group];
+      const { indices } = match as unknown as { indices: [number, number][] };
+      const start = indices[group][0];
 
       matches.push({
         rule,
@@ -209,7 +211,24 @@ function isPrintableSecretValue(value: string): boolean {
   return /^[\x09\x0a\x0d\x20-\x7e]+$/.test(trimmed);
 }
 
-function removeOverlapping(matches: CandidateMatch[]): CandidateMatch[] {
+/**
+ * A known token can sit inside a longer quoted secret, e.g. "prefix-ghp_...-suffix".
+ * Cover the whole value then, so that the rest of it is not left behind.
+ */
+function widenToQuotedSecret(input: string, match: CandidateMatch, outer: CandidateMatch): CandidateMatch {
+  const quote = input[outer.start - 1];
+  const isWider = outer.start < match.start || outer.end > match.end;
+  const contains = outer.start <= match.start && outer.end >= match.end;
+  const isQuoted = (quote === '"' || quote === "'") && input[outer.end] === quote;
+  if (outer.rule.reason !== "secret-name-context" || !isWider || !contains || !isQuoted) return match;
+  // "Bearer <token>" and URLs around a token say what it is and are not secret
+  const before = input.slice(outer.start, match.start);
+  const after = input.slice(match.end, outer.end);
+  if (after === "" && /^(?:|Bearer |Basic |Token |https?:\/\/\S*)$/i.test(before)) return match;
+  return { ...match, value: outer.value, start: outer.start, end: outer.end };
+}
+
+function removeOverlapping(input: string, matches: CandidateMatch[]): CandidateMatch[] {
   const sorted = [...matches].sort((a, b) => a.start - b.start || matchPriority(b) - matchPriority(a));
 
   const selected: CandidateMatch[] = [];
@@ -221,7 +240,9 @@ function removeOverlapping(matches: CandidateMatch[]): CandidateMatch[] {
     }
 
     if (matchPriority(match) > matchPriority(selected[overlapIndex])) {
-      selected[overlapIndex] = match;
+      selected[overlapIndex] = widenToQuotedSecret(input, match, selected[overlapIndex]);
+    } else {
+      selected[overlapIndex] = widenToQuotedSecret(input, selected[overlapIndex], match);
     }
   }
 
@@ -295,7 +316,7 @@ export function scanSecrets(input: string): SecretScanResult {
   }
 
   const lineStarts = buildLineStarts(input);
-  const matches = removeOverlapping([
+  const matches = removeOverlapping(input, [
     ...collectRuleMatches(input),
     ...collectKubernetesSecretMatches(input),
     ...collectCredentialPairMatches(input),

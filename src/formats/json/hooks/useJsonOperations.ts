@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import * as monaco from "monaco-editor"; // Import monaco namespace
 import { unstringifyJson } from "../utils/unstringify";
 import { extractJsonFromText } from "../utils/extractJson";
+import { minifyJson } from "../actions/jsonOperations";
 import { Tab } from "../../../types";
 
 export const useJsonOperations = (
@@ -45,11 +46,7 @@ export const useJsonOperations = (
   const handleMinify = useCallback(() => {
     if (!editor) return;
     try {
-      const content = editor.getValue();
-
-      const json = JSON.parse(content);
-      const minifiedContent = JSON.stringify(json);
-      applyEdit(minifiedContent, "json.minify"); // Use applyEdit
+      applyEdit(minifyJson(editor.getValue()), "json.minify");
     } catch (error) {
       console.error("Failed to minify JSON:", error);
       // Optionally show an error to the user (e.g., using a notification system)

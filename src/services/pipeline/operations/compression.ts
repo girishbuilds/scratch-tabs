@@ -1,4 +1,74 @@
-import { OperationDefinition } from "../types";
+import { OperationDefinition, ExecutionContext } from "../types";
+import {
+    type Bytes,
+    base64ToBytes,
+    bytesToBase64,
+    bytesToLatin1,
+    bytesToOutput,
+    inputToBytes,
+    rawInputToBytes,
+} from "../bytes";
+
+type StreamPair = { readable: ReadableStream; writable: WritableStream };
+
+async function pumpBytes(stream: StreamPair, bytes: Bytes): Promise<Bytes> {
+    const writer = stream.writable.getWriter();
+    // Bad data rejects these as well as the read below. The read reports it, so
+    // swallow them here to avoid unhandled rejections.
+    Promise.resolve(writer.write(bytes)).catch(() => {});
+    Promise.resolve(writer.close()).catch(() => {});
+    return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+
+/** Compress the input, returning Base64 or raw bytes as the user asked. */
+async function compress(
+    format: string,
+    input: string,
+    params: Record<string, unknown>,
+    context: ExecutionContext,
+): Promise<string> {
+    if (!input) return "";
+    // "br" is not in TypeScript's CompressionFormat, but modern browsers support it
+    if (typeof CompressionStream === "undefined") {
+        throw new Error("CompressionStream API not supported in this environment");
+    }
+    let bytes: Bytes;
+    try {
+        bytes = await pumpBytes(
+            new CompressionStream(format as CompressionFormat),
+            inputToBytes(input, context),
+        );
+    } catch (e) {
+        throw new Error(`${format === "br" ? "Brotli compression" : "Compression"} failed: ` + (e as Error).message);
+    }
+    if (params.outputEncoding === "latin1") {
+        context?.setOutputBytes?.(bytes);
+        return bytesToLatin1(bytes);
+    }
+    return bytesToBase64(bytes);
+}
+
+/** Decompress Base64 or raw input, passing the exact bytes to the next step. */
+async function decompress(
+    format: string,
+    input: string,
+    params: Record<string, unknown>,
+    context: ExecutionContext,
+): Promise<string> {
+    if (!input) return "";
+    if (typeof DecompressionStream === "undefined") {
+        throw new Error("DecompressionStream API not supported in this environment");
+    }
+    const bytes =
+        params.inputEncoding === "latin1" ? rawInputToBytes(input, context) : base64ToBytes(input);
+    let output: Bytes;
+    try {
+        output = await pumpBytes(new DecompressionStream(format as CompressionFormat), bytes);
+    } catch (e) {
+        throw new Error(`${format === "br" ? "Brotli decompression" : "Decompression"} failed: ` + (e as Error).message);
+    }
+    return bytesToOutput(output, context);
+}
 
 /**
  * Compression Pipeline Operations
@@ -24,46 +94,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input) => {
-            if (!input) return "";
-
-            // Check for CompressionStream API
-            if (typeof CompressionStream === 'undefined') {
-                throw new Error("CompressionStream API not supported in this browser");
-            }
-
-            try {
-                // 1. Convert string to Uint8Array
-                let Encoder;
-                if (typeof TextEncoder === 'undefined') {
-                    Encoder = require('util').TextEncoder;
-                } else {
-                    Encoder = TextEncoder;
-                }
-                const encoder = new Encoder();
-                const inputBytes = encoder.encode(input);
-
-                // 2. Compress using CompressionStream
-                const cs = new CompressionStream('gzip');
-                const writer = cs.writable.getWriter();
-                writer.write(inputBytes);
-                writer.close();
-
-                // 3. Read compressed output
-                const response = new Response(cs.readable);
-                const compressedBuffer = await response.arrayBuffer();
-                const compressedBytes = new Uint8Array(compressedBuffer);
-
-                // 4. Convert to Base64
-                let binary = '';
-                compressedBytes.forEach(byte => {
-                    binary += String.fromCharCode(byte);
-                });
-                return btoa(binary);
-            } catch (e) {
-                throw new Error("Compression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => compress("gzip", input, params, context),
         keywords: ["gzip", "compress", "zip", "deflate"],
         source: "core",
     },
@@ -81,52 +112,9 @@ export const compressionOperations: OperationDefinition[] = [
                 options: [{ value: "base64", label: "Base64" }, { value: "latin1", label: "Raw String" }]
             }
         ],
-        execute: async (input, params) => {
-            if (!input) return "";
-
-            // 1. Convert Input String -> Uint8Array
-            let binaryString = input;
-            if (params.inputEncoding === 'base64') {
-                // Determine environment - Browser or Worker (atob usually available in both modern ones)
-                // In Node test env, might need polyfill, but we target browser.
-                try {
-                    binaryString = atob(input.replace(/\s/g, ''));
-                } catch (e) {
-                    throw new Error("Invalid Base64 input");
-                }
-            }
-
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-
-            // 2. Decompress
-            if (typeof DecompressionStream === 'undefined') {
-                throw new Error("DecompressionStream API not supported in this browser");
-            }
-
-            try {
-                const ds = new DecompressionStream('gzip');
-                const writer = ds.writable.getWriter();
-                writer.write(bytes);
-                writer.close();
-
-                // 3. Convert Output -> String
-                let Decoder;
-                if (typeof TextDecoder === 'undefined') {
-                    Decoder = require('util').TextDecoder;
-                } else {
-                    Decoder = TextDecoder;
-                }
-                const response = new Response(ds.readable);
-                const arrayBuffer = await response.arrayBuffer();
-                // Use 'latin1' (ISO-8859-1) to preserve binary data 1:1. 
-                return new Decoder('latin1').decode(arrayBuffer as ArrayBuffer);
-            } catch (e) {
-                throw new Error("Decompression failed: " + (e as Error).message);
-            }
-        }
+        execute: (input, params, context) => decompress("gzip", input, params, context),
+        keywords: ["gunzip", "gzip", "decompress", "unzip", "inflate"],
+        source: "core",
     },
     {
         id: "compression.deflate",
@@ -145,32 +133,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input) => {
-            if (!input) return "";
-            if (typeof CompressionStream === 'undefined') {
-                throw new Error("CompressionStream API not supported in this environment");
-            }
-            try {
-                let Encoder;
-                if (typeof TextEncoder === 'undefined') {
-                    Encoder = require('util').TextEncoder;
-                } else {
-                    Encoder = TextEncoder;
-                }
-                const inputBytes = new Encoder().encode(input);
-                const cs = new CompressionStream('deflate-raw');
-                const writer = cs.writable.getWriter();
-                writer.write(inputBytes);
-                writer.close();
-                const buf = await new Response(cs.readable).arrayBuffer();
-                const bytes = new Uint8Array(buf);
-                let binary = '';
-                bytes.forEach(b => { binary += String.fromCharCode(b); });
-                return btoa(binary);
-            } catch (e) {
-                throw new Error("Compression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => compress("deflate-raw", input, params, context),
         keywords: ["deflate", "compress", "raw", "inflate"],
         source: "core",
     },
@@ -191,38 +154,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input, params) => {
-            if (!input) return "";
-            if (typeof DecompressionStream === 'undefined') {
-                throw new Error("DecompressionStream API not supported in this environment");
-            }
-            let binaryString = input;
-            if (params.inputEncoding !== 'latin1') {
-                try {
-                    binaryString = atob(input.replace(/\s/g, ''));
-                } catch {
-                    throw new Error("Invalid Base64 input");
-                }
-            }
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-            try {
-                const ds = new DecompressionStream('deflate-raw');
-                const writer = ds.writable.getWriter();
-                writer.write(bytes);
-                writer.close();
-                let Decoder;
-                if (typeof TextDecoder === 'undefined') {
-                    Decoder = require('util').TextDecoder;
-                } else {
-                    Decoder = TextDecoder;
-                }
-                const buf = await new Response(ds.readable).arrayBuffer();
-                return new Decoder('utf-8').decode(buf as ArrayBuffer);
-            } catch (e) {
-                throw new Error("Decompression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => decompress("deflate-raw", input, params, context),
         keywords: ["deflate", "inflate", "decompress", "raw"],
         source: "core",
     },
@@ -243,32 +175,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input) => {
-            if (!input) return "";
-            if (typeof CompressionStream === 'undefined') {
-                throw new Error("CompressionStream API not supported in this environment");
-            }
-            try {
-                let Encoder;
-                if (typeof TextEncoder === 'undefined') {
-                    Encoder = require('util').TextEncoder;
-                } else {
-                    Encoder = TextEncoder;
-                }
-                const inputBytes = new Encoder().encode(input);
-                const cs = new CompressionStream('deflate');
-                const writer = cs.writable.getWriter();
-                writer.write(inputBytes);
-                writer.close();
-                const buf = await new Response(cs.readable).arrayBuffer();
-                const bytes = new Uint8Array(buf);
-                let binary = '';
-                bytes.forEach(b => { binary += String.fromCharCode(b); });
-                return btoa(binary);
-            } catch (e) {
-                throw new Error("Compression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => compress("deflate", input, params, context),
         keywords: ["zlib", "compress", "deflate"],
         source: "core",
     },
@@ -289,38 +196,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input, params) => {
-            if (!input) return "";
-            if (typeof DecompressionStream === 'undefined') {
-                throw new Error("DecompressionStream API not supported in this environment");
-            }
-            let binaryString = input;
-            if (params.inputEncoding !== 'latin1') {
-                try {
-                    binaryString = atob(input.replace(/\s/g, ''));
-                } catch {
-                    throw new Error("Invalid Base64 input");
-                }
-            }
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-            try {
-                const ds = new DecompressionStream('deflate');
-                const writer = ds.writable.getWriter();
-                writer.write(bytes);
-                writer.close();
-                let Decoder;
-                if (typeof TextDecoder === 'undefined') {
-                    Decoder = require('util').TextDecoder;
-                } else {
-                    Decoder = TextDecoder;
-                }
-                const buf = await new Response(ds.readable).arrayBuffer();
-                return new Decoder('utf-8').decode(buf as ArrayBuffer);
-            } catch (e) {
-                throw new Error("Decompression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => decompress("deflate", input, params, context),
         keywords: ["zlib", "inflate", "decompress", "deflate"],
         source: "core",
     },
@@ -341,33 +217,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input, params) => {
-            if (!input) return "";
-            if (typeof CompressionStream === 'undefined') {
-                throw new Error("CompressionStream API not supported in this environment");
-            }
-            try {
-                let Encoder;
-                if (typeof TextEncoder === 'undefined') {
-                    Encoder = require('util').TextEncoder;
-                } else {
-                    Encoder = TextEncoder;
-                }
-                const inputBytes = new Encoder().encode(input);
-                // 'br' is not yet in TypeScript's CompressionFormat union but is supported in modern browsers
-                const cs = new CompressionStream('br' as CompressionFormat);
-                const writer = cs.writable.getWriter();
-                writer.write(inputBytes);
-                writer.close();
-                const buf = await new Response(cs.readable).arrayBuffer();
-                const bytes = new Uint8Array(buf);
-                let binary = '';
-                bytes.forEach(b => { binary += String.fromCharCode(b); });
-                return params.outputEncoding === 'latin1' ? binary : btoa(binary);
-            } catch (e) {
-                throw new Error("Brotli compression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => compress("br", input, params, context),
         keywords: ["brotli", "br", "compress", "web", "http"],
         source: "core",
     },
@@ -388,39 +238,7 @@ export const compressionOperations: OperationDefinition[] = [
                 ]
             }
         ],
-        execute: async (input, params) => {
-            if (!input) return "";
-            if (typeof DecompressionStream === 'undefined') {
-                throw new Error("DecompressionStream API not supported in this environment");
-            }
-            let binaryString = input;
-            if (params.inputEncoding !== 'latin1') {
-                try {
-                    binaryString = atob(input.replace(/\s/g, ''));
-                } catch {
-                    throw new Error("Invalid Base64 input");
-                }
-            }
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-            try {
-                // 'br' is not yet in TypeScript's CompressionFormat union but is supported in modern browsers
-                const ds = new DecompressionStream('br' as CompressionFormat);
-                const writer = ds.writable.getWriter();
-                writer.write(bytes);
-                writer.close();
-                let Decoder;
-                if (typeof TextDecoder === 'undefined') {
-                    Decoder = require('util').TextDecoder;
-                } else {
-                    Decoder = TextDecoder;
-                }
-                const buf = await new Response(ds.readable).arrayBuffer();
-                return new Decoder('utf-8').decode(buf as ArrayBuffer);
-            } catch (e) {
-                throw new Error("Brotli decompression failed: " + (e as Error).message);
-            }
-        },
+        execute: (input, params, context) => decompress("br", input, params, context),
         keywords: ["brotli", "br", "decompress", "web", "http"],
         source: "core",
     },

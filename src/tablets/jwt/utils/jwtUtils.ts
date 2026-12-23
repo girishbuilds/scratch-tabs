@@ -102,6 +102,27 @@ export function splitJwtParts(token: string): JwtParts {
   };
 }
 
+/** True for a public key or certificate as PEM, bare Base64 (DER) or JWK. */
+function isPublicKey(key: string): boolean {
+  const text = key.trim();
+  if (/^-----BEGIN [A-Z0-9 ]*(?:PUBLIC KEY|CERTIFICATE)-----/.test(text)) return true;
+  if (text.startsWith("{")) {
+    try {
+      return ["RSA", "EC", "OKP"].includes(JSON.parse(text).kty);
+    } catch {
+      return false;
+    }
+  }
+  try {
+    const der = atob(text.replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/"));
+    // SubjectPublicKeyInfo: a SEQUENCE holding the RSA, EC or Edwards curve identifier
+    const identifiers = ["\x2a\x86\x48\x86\xf7\x0d\x01\x01", "\x2a\x86\x48\xce\x3d\x02\x01", "\x06\x03\x2b\x65"];
+    return der.startsWith("\x30") && identifiers.some((oid) => der.slice(0, 40).includes(oid));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Verifies a JWT token
  */
@@ -125,6 +146,14 @@ export async function verifyJwt(
     let verificationKey: Uint8Array | jose.KeyLike;
 
     if (algorithm.startsWith("HS")) {
+      // Anyone can know a public key, so a token signed with one proves nothing.
+      // Accepting it here is the classic RS256-to-HS256 forgery.
+      if (isPublicKey(key)) {
+        return {
+          isValid: false,
+          error: `The token uses ${algorithm}, which needs a shared secret, but the key is a public key. The token may be forged.`,
+        };
+      }
       // HMAC algorithms use a secret
       if (keyType === "base64") {
         // Convert base64 to binary

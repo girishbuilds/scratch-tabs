@@ -1,5 +1,36 @@
 import { OperationDefinition } from "../types";
 
+/** Hash names by the number of hex digits they have */
+const HASH_LENGTHS: Record<string, number> = {
+    "MD5": 32,
+    "SHA-1": 40,
+    "SHA-256": 64,
+    "SHA-384": 96,
+    "SHA-512": 128,
+};
+
+function isIpv6(text: string): boolean {
+    let address = text;
+    let groupsNeeded = 8;
+
+    // The last two groups may be written as IPv4, e.g. ::ffff:192.0.2.1
+    const ipv4 = text.match(/:((?:\d{1,3}\.){3}\d{1,3})$/);
+    if (ipv4) {
+        if (ipv4[1].split(".").some((part) => Number(part) > 255)) return false;
+        address = text.slice(0, -ipv4[1].length);
+        if (!address.endsWith("::")) address = address.slice(0, -1);
+        groupsNeeded = 6;
+    }
+
+    const halves = address.split("::");
+    if (halves.length > 2) return false;
+    const groups = halves.flatMap((half) => (half ? half.split(":") : []));
+    if (!groups.every((group) => /^[0-9a-f]{1,4}$/i.test(group))) return false;
+    if (halves.length === 1) return groups.length === groupsNeeded;
+    // A bare "::" is valid, but in text it is nearly always punctuation
+    return groups.length < groupsNeeded && (groups.length > 0 || ipv4 !== null);
+}
+
 function findJsonValues(input: string): unknown[] {
     const values: unknown[] = [];
     const openToClose: Record<string, string> = { "{": "}", "[": "]" };
@@ -102,6 +133,60 @@ export const extractionOperations: OperationDefinition[] = [
             return result.join('\n');
         },
         keywords: ["ip", "address", "ipv4", "networking"],
+        source: "core",
+    },
+    {
+        id: "extract.ipv6",
+        name: "Extract IPv6 Addresses",
+        description: "Extract IPv6 addresses from text, including compressed and IPv4-mapped forms",
+        categories: ["extraction", "networking"],
+        parameters: [
+            { name: "unique", label: "Unique Only", type: "boolean", default: true }
+        ],
+        execute: (input, params) => {
+            const candidates = input.match(/(?<![\w:.])[0-9a-f:]*:[0-9a-f:.]*[0-9a-f:](?!\w)/gi) || [];
+            const matches = candidates
+                // Drop the ":" of a sentence such as "from 2001:db8::1: timeout"
+                .map((candidate) => candidate.replace(/([^:]):$/, "$1"))
+                .filter(isIpv6);
+            return (params.unique ? [...new Set(matches)] : matches).join("\n");
+        },
+        keywords: ["ip", "ipv6", "address", "networking"],
+        source: "core",
+    },
+    {
+        id: "extract.hashes",
+        name: "Extract Hashes",
+        description: "Extract MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes from text",
+        categories: ["extraction", "hashing"],
+        parameters: [
+            {
+                name: "type",
+                label: "Type",
+                type: "select",
+                default: "all",
+                options: [
+                    { value: "all", label: "All" },
+                    ...Object.keys(HASH_LENGTHS).map((name) => ({ value: name, label: name })),
+                ],
+            },
+            { name: "showType", label: "Show Type", type: "boolean", default: false },
+            { name: "unique", label: "Unique Only", type: "boolean", default: true },
+        ],
+        execute: (input, params) => {
+            const lengths = params.type && params.type !== "all"
+                ? [HASH_LENGTHS[String(params.type)]]
+                : Object.values(HASH_LENGTHS);
+            const matches = (input.match(/(?<![0-9a-z])[0-9a-f]{32,128}(?![0-9a-z])/gi) || [])
+                .filter((match) => lengths.includes(match.length));
+            return (params.unique ? [...new Set(matches)] : matches)
+                .map((match) => {
+                    const name = Object.keys(HASH_LENGTHS).find((key) => HASH_LENGTHS[key] === match.length);
+                    return params.showType ? `${name}: ${match}` : match;
+                })
+                .join("\n");
+        },
+        keywords: ["hash", "md5", "sha1", "sha256", "sha512", "ioc", "threat", "malware"],
         source: "core",
     },
     {

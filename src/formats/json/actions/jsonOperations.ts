@@ -1,6 +1,7 @@
 import * as monaco from "monaco-editor";
 import { unstringifyJson } from "../utils/unstringify";
 import { extractJsonFromText } from "../utils/extractJson";
+import { parseExact, stringifyExact } from "../../../services/pipeline/exactJson";
 
 /**
  * Core JSON operations that can be used across the application
@@ -29,13 +30,11 @@ export const applyEditToEditor = (
 };
 
 export const formatJson = (content: string, indentation: number = 2): string => {
-  const json = JSON.parse(content);
-  return JSON.stringify(json, null, indentation);
+  return stringifyExact(parseExact(content), indentation);
 };
 
 export const minifyJson = (content: string): string => {
-  const json = JSON.parse(content);
-  return JSON.stringify(json);
+  return stringifyExact(parseExact(content));
 };
 
 export const sortJsonKeys = (content: string, indentation: number = 2): string => {

@@ -4,6 +4,10 @@ export interface Base64Format {
   description: string;
   encode: (input: string) => string;
   decode: (input: string) => string;
+  /** Rewrite standard Base64 into this format */
+  fromStandard: (standard: string) => string;
+  /** Rewrite this format into standard Base64 */
+  toStandard: (input: string) => string;
   validate: (input: string) => boolean;
 }
 

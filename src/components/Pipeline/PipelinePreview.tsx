@@ -20,6 +20,9 @@ interface PipelinePreviewProps {
   };
 }
 
+/** Output drawn only with block characters, such as a QR code */
+const BLOCK_ART = /^[ \n]*[█▀▄][█▀▄ \n]*$/;
+
 export const PipelinePreview: React.FC<PipelinePreviewProps> = ({
   input,
   output,
@@ -29,6 +32,11 @@ export const PipelinePreview: React.FC<PipelinePreviewProps> = ({
   stats,
 }) => {
   const hasChanges = input !== output;
+  // QR codes only scan without gaps between rows, so draw blocks larger than
+  // the row. The letter spacing keeps them as wide as before, and square.
+  const textSize = BLOCK_ART.test(output)
+    ? "text-[17px] leading-[17px] tracking-[-1.8px]"
+    : "text-sm leading-[17px]";
 
   return (
     <div className="flex flex-col h-full">
@@ -92,7 +100,7 @@ export const PipelinePreview: React.FC<PipelinePreviewProps> = ({
               <textarea
                 value={output}
                 readOnly
-                className="flex-1 w-full resize-none bg-element border border-base rounded p-3 text-sm font-mono text-muted focus:outline-none custom-scrollbar"
+                className="flex-1 w-full resize-none bg-element border border-base rounded p-3 text-sm leading-[17px] font-mono text-muted focus:outline-none custom-scrollbar"
                 spellCheck={false}
               />
             </div>
@@ -100,8 +108,9 @@ export const PipelinePreview: React.FC<PipelinePreviewProps> = ({
             <textarea
               value={output}
               readOnly
+              placeholder={input ? "The result is empty" : undefined}
               className={`
-                w-full h-full resize-none bg-element border border-base rounded p-3 text-sm font-mono focus:outline-none custom-scrollbar
+                w-full h-full resize-none bg-element border border-base rounded p-3 ${textSize} font-mono focus:outline-none custom-scrollbar
                 ${hasChanges ? "text-main" : "text-muted"}
               `}
               spellCheck={false}

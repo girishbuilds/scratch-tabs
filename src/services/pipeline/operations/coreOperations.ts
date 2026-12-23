@@ -1400,7 +1400,7 @@ const coreOperations: OperationDefinition[] = [
                 const result = await fn(input, params, context);
                 return typeof result === "string" ? result : String(result);
             } catch (e: any) {
-                return `Error in script: ${e.message}`;
+                throw new Error(`Error in script: ${e?.message ?? e}`);
             }
         },
         keywords: ["javascript", "js", "script", "code", "custom"],

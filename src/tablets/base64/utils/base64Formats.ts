@@ -38,17 +38,16 @@ function decodeStandard(input: string): string {
 }
 
 /**
- * Encodes a string to URL-safe Base64
+ * Rewrites standard Base64 as URL-safe Base64
  */
-function encodeUrlSafe(input: string): string {
-  const standard = encodeStandard(input);
+function standardToUrlSafe(standard: string): string {
   return standard.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /**
- * Decodes a URL-safe Base64 string
+ * Rewrites URL-safe Base64 as standard Base64
  */
-function decodeUrlSafe(input: string): string {
+function urlSafeToStandard(input: string): string {
   // Add back padding if needed
   let padded = input;
   const padding = input.length % 4;
@@ -58,7 +57,7 @@ function decodeUrlSafe(input: string): string {
 
   // Replace URL-safe chars with standard Base64 chars
   const standard = padded.replace(/-/g, "+").replace(/_/g, "/");
-  return decodeStandard(standard);
+  return standard;
 }
 
 /**
@@ -75,22 +74,21 @@ function encodeMime(input: string, wrap: boolean = false): string {
 }
 
 /**
- * Decodes a MIME Base64 string
+ * Rewrites MIME Base64 as standard Base64
  */
-function decodeMime(input: string): string {
+function mimeToStandard(input: string): string {
   // Remove all whitespace (including newlines)
   const cleaned = input.replace(/\s/g, "");
-  return decodeStandard(cleaned);
+  return cleaned;
 }
 
 /**
- * Encodes a string to UTF-7 style Base64
+ * Rewrites standard Base64 as UTF-7 style Base64
  * Note: This is a simplified implementation
  */
-function encodeUtf7(input: string): string {
+function standardToUtf7(standard: string): string {
   // UTF-7 uses a modified Base64 encoding for Unicode characters
   // This is a simplified version that doesn't handle all UTF-7 edge cases
-  const standard = encodeStandard(input);
   return (
     "+" +
     standard.replace(/\+/g, "+-").replace(/\//g, ",").replace(/=/g, "") +
@@ -99,10 +97,10 @@ function encodeUtf7(input: string): string {
 }
 
 /**
- * Decodes a UTF-7 style Base64 string
+ * Rewrites UTF-7 style Base64 as standard Base64
  * Note: This is a simplified implementation
  */
-function decodeUtf7(input: string): string {
+function utf7ToStandard(input: string): string {
   // Remove the leading + and trailing -
   if (!input.startsWith("+") || !input.endsWith("-")) {
     throw new Error("Invalid UTF-7 format");
@@ -113,17 +111,16 @@ function decodeUtf7(input: string): string {
   const padding = base64Part.length % 4;
   const padded = padding ? base64Part + "=".repeat(4 - padding) : base64Part;
 
-  return decodeStandard(padded);
+  return padded;
 }
 
 /**
- * Encodes a string to IMAP Modified UTF-7
+ * Rewrites standard Base64 as IMAP Modified UTF-7
  * Note: This is a simplified implementation
  */
-function encodeImapUtf7(input: string): string {
+function standardToImapUtf7(standard: string): string {
   // IMAP uses a modified UTF-7 encoding
   // This is a simplified version that doesn't handle all IMAP UTF-7 edge cases
-  const standard = encodeStandard(input);
   return (
     "&" +
     standard.replace(/\+/g, "&-").replace(/\//g, ",").replace(/=/g, "") +
@@ -132,21 +129,21 @@ function encodeImapUtf7(input: string): string {
 }
 
 /**
- * Decodes an IMAP Modified UTF-7 string
+ * Rewrites IMAP Modified UTF-7 as standard Base64
  * Note: This is a simplified implementation
  */
-function decodeImapUtf7(input: string): string {
+function imapUtf7ToStandard(input: string): string {
   // Remove the leading & and trailing -
   if (!input.startsWith("&") || !input.endsWith("-")) {
     throw new Error("Invalid IMAP UTF-7 format");
   }
 
-  const base64Part = input.slice(1, -1).replace(/&-/g, "&").replace(/,/g, "/");
+  const base64Part = input.slice(1, -1).replace(/&-/g, "+").replace(/,/g, "/");
   // Add padding if needed
   const padding = base64Part.length % 4;
   const padded = padding ? base64Part + "=".repeat(4 - padding) : base64Part;
 
-  return decodeStandard(padded);
+  return padded;
 }
 
 /**
@@ -193,6 +190,8 @@ export const base64Formats: Base64Format[] = [
     description: "The standard Base64 encoding as defined in RFC 4648",
     encode: encodeStandard,
     decode: decodeStandard,
+    fromStandard: (standard) => standard,
+    toStandard: (input) => input,
     validate: validateStandard,
   },
   {
@@ -200,8 +199,10 @@ export const base64Formats: Base64Format[] = [
     name: "URL-safe (RFC 4648)",
     description:
       'URL and filename safe Base64 variant that uses "-" and "_" instead of "+" and "/"',
-    encode: encodeUrlSafe,
-    decode: decodeUrlSafe,
+    encode: (input) => standardToUrlSafe(encodeStandard(input)),
+    decode: (input) => decodeStandard(urlSafeToStandard(input)),
+    fromStandard: standardToUrlSafe,
+    toStandard: urlSafeToStandard,
     validate: validateUrlSafe,
   },
   {
@@ -210,23 +211,29 @@ export const base64Formats: Base64Format[] = [
     description:
       "MIME Base64 encoding with optional line wrapping at 76 characters",
     encode: encodeMime,
-    decode: decodeMime,
+    decode: (input) => decodeStandard(mimeToStandard(input)),
+    fromStandard: (standard) => standard,
+    toStandard: mimeToStandard,
     validate: validateMime,
   },
   {
     id: "utf7",
     name: "UTF-7 (RFC 2152)",
     description: "Base64 variant used in UTF-7 encoding",
-    encode: encodeUtf7,
-    decode: decodeUtf7,
+    encode: (input) => standardToUtf7(encodeStandard(input)),
+    decode: (input) => decodeStandard(utf7ToStandard(input)),
+    fromStandard: standardToUtf7,
+    toStandard: utf7ToStandard,
     validate: validateUtf7,
   },
   {
     id: "imap-utf7",
     name: "IMAP Modified UTF-7 (RFC 3501)",
     description: "Modified UTF-7 encoding used in IMAP mailbox names",
-    encode: encodeImapUtf7,
-    decode: decodeImapUtf7,
+    encode: (input) => standardToImapUtf7(encodeStandard(input)),
+    decode: (input) => decodeStandard(imapUtf7ToStandard(input)),
+    fromStandard: standardToImapUtf7,
+    toStandard: imapUtf7ToStandard,
     validate: validateImapUtf7,
   },
 ];
