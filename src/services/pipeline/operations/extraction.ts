@@ -91,7 +91,7 @@ function findJsonValues(input: string): unknown[] {
 
             const candidate = input.slice(start, i + 1);
             try {
-                values.push(JSON.parse(candidate));
+                values.push(parseExact(candidate));
             } catch {
                 // Continue scanning after bracket-shaped text that is not valid JSON.
             }
@@ -530,12 +530,11 @@ export const extractionOperations: OperationDefinition[] = [
             const selected = mode === "all" ? values : values[0];
             if (outputFormat === "lines") {
                 const lineValues = mode === "all" ? values : [selected];
-                return lineValues.map((value) => JSON.stringify(value)).join("\n");
+                return lineValues.map((value) => stringifyExact(value)).join("\n");
             }
 
-            return JSON.stringify(
+            return stringifyExact(
                 selected,
-                null,
                 outputFormat === "pretty" ? indent : undefined,
             );
         },
@@ -649,4 +648,5 @@ export const extractionOperations: OperationDefinition[] = [
 
 // Self-register all operations
 import { operationRegistry } from "../OperationRegistry";
+import { parseExact, stringifyExact } from "../exactJson";
 extractionOperations.forEach(op => operationRegistry.register(op));

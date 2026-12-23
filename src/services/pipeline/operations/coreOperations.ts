@@ -1,5 +1,6 @@
 import { OperationDefinition } from "../types";
 import { operationRegistry } from "../OperationRegistry";
+import { exactText, parseExact } from "../exactJson";
 
 /**
  * Redacts a value based on its type
@@ -1814,7 +1815,7 @@ const coreOperations: OperationDefinition[] = [
             const dataStr = ((params.data as string) ?? "").trim() || "{}";
             let vars: unknown;
             try {
-                vars = JSON.parse(dataStr);
+                vars = parseExact(dataStr);
             } catch {
                 throw new Error("Variables must be valid JSON");
             }
@@ -1833,8 +1834,7 @@ const coreOperations: OperationDefinition[] = [
                 if (value === undefined || typeof value === "function") {
                     return missing === "empty" ? "" : match;
                 }
-                if (typeof value === "object") return JSON.stringify(value);
-                return String(value);
+                return exactText(value);
             });
         },
         keywords: ["template", "substitute", "placeholder", "mustache", "interpolate", "variables"],

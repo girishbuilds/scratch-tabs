@@ -1,7 +1,38 @@
 import { OperationDefinition } from "../types";
 import { operationRegistry } from "../OperationRegistry";
+import {
+    exactText,
+    isInexactNumber,
+    parseExact,
+    parseNumberExact,
+    stringifyExact,
+    unmarkNumbers,
+} from "../exactJson";
 import * as jsYaml from "js-yaml";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
+
+/** Keeps YAML numbers that a JavaScript number cannot hold */
+const exactYamlNumber = (name: "int" | "float") => {
+    // Missing from the type declarations
+    const base = (jsYaml as unknown as { types: Record<string, jsYaml.Type> }).types[name];
+    return new jsYaml.Type(`tag:yaml.org,2002:${name}`, {
+        kind: "scalar",
+        resolve: base.resolve,
+        construct: (text) => (isInexactNumber(text) ? parseNumberExact(text) : base.construct(text)),
+        predicate: base.predicate ?? undefined,
+        represent: base.represent ?? undefined,
+    });
+};
+const EXACT_YAML = jsYaml.DEFAULT_SCHEMA.extend({
+    implicit: [exactYamlNumber("int"), exactYamlNumber("float")],
+});
+
+/** TOML integers stop at 64 bits, so larger ones are written as floats with the same digits */
+function stringifyTomlExact(value: unknown): string {
+    return unmarkNumbers(stringifyToml(value), (literal) =>
+        /^-?\d+$/.test(literal) && BigInt.asIntN(64, BigInt(literal)) !== BigInt(literal) ? `${literal}.0` : literal,
+    );
+}
 
 /**
  * Data Format Pipeline Operations
@@ -31,12 +62,10 @@ export const dataFormatOperations: OperationDefinition[] = [
             const indent = (params.indent as number) ?? 2;
 
             try {
-                const parsed = jsYaml.load(input);
+                const parsed = jsYaml.load(input, { schema: EXACT_YAML });
                 // Handle undefined result (empty input)
                 const result = parsed === undefined ? null : parsed;
-                return indent === 0
-                    ? JSON.stringify(result)
-                    : JSON.stringify(result, null, indent);
+                return stringifyExact(result, indent);
             } catch (e: any) {
                 throw new Error(`Failed to parse YAML: ${e.message}`);
             }
@@ -65,12 +94,12 @@ export const dataFormatOperations: OperationDefinition[] = [
             const indent = (params.indent as number) ?? 2;
 
             try {
-                const parsed = JSON.parse(input);
-                return jsYaml.dump(parsed, {
+                const parsed = parseExact(input);
+                return unmarkNumbers(jsYaml.dump(parsed, {
                     indent,
                     quotingType: '"',  // Use double quotes
                     forceQuotes: false  // Only quote when necessary
-                });
+                }));
             } catch (e: any) {
                 if (e.message?.includes('JSON')) {
                     throw new Error(`Failed to parse JSON: ${e.message}`);
@@ -123,8 +152,8 @@ export const dataFormatOperations: OperationDefinition[] = [
         processingMode: "entire",
         execute: (input) => {
             try {
-                const parsed = JSON.parse(input);
-                return stringifyToml(parsed);
+                const parsed = parseExact(input);
+                return stringifyTomlExact(parsed);
             } catch (e: any) {
                 throw new Error(`Failed to convert to TOML: ${e.message}`);
             }
@@ -170,11 +199,11 @@ export const dataFormatOperations: OperationDefinition[] = [
         processingMode: "entire",
         execute: (input) => {
             try {
-                const parsed = jsYaml.load(input);
+                const parsed = jsYaml.load(input, { schema: EXACT_YAML });
                 if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
                     throw new Error("TOML root must be a table (object). Arrays at root level are not supported.");
                 }
-                return stringifyToml(parsed as Record<string, unknown>);
+                return stringifyTomlExact(parsed as Record<string, unknown>);
             } catch (e: any) {
                 throw new Error(`Failed to convert YAML to TOML: ${e.message}`);
             }
@@ -507,7 +536,7 @@ export const dataFormatOperations: OperationDefinition[] = [
 
             let data: unknown;
             try {
-                data = JSON.parse(input);
+                data = parseExact(input);
             } catch (e: any) {
                 throw new Error(`Failed to parse JSON: ${e.message}`);
             }
@@ -536,7 +565,7 @@ export const dataFormatOperations: OperationDefinition[] = [
                     if (flattenObjects && value && typeof value === 'object' && !Array.isArray(value)) {
                         Object.assign(result, flatten(value as Record<string, unknown>, newKey));
                     } else if (Array.isArray(value)) {
-                        result[newKey] = JSON.stringify(value);
+                        result[newKey] = stringifyExact(value);
                     } else {
                         result[newKey] = value;
                     }
@@ -563,7 +592,7 @@ export const dataFormatOperations: OperationDefinition[] = [
             // Escape CSV value
             const escapeValue = (val: unknown): string => {
                 if (val === null || val === undefined) return '';
-                const str = String(val);
+                const str = exactText(val);
                 // Quote if contains delimiter, newline, or quote
                 if (str.includes(delimiter) || str.includes('\n') || str.includes('"')) {
                     return `"${str.replace(/"/g, '""')}"`;
@@ -727,7 +756,7 @@ export const dataFormatOperations: OperationDefinition[] = [
 
             let data: unknown;
             try {
-                data = JSON.parse(input);
+                data = parseExact(input);
             } catch (e: any) {
                 throw new Error(`Failed to parse JSON: ${e.message}`);
             }
@@ -755,7 +784,7 @@ export const dataFormatOperations: OperationDefinition[] = [
                     if (flattenObjects && value && typeof value === 'object' && !Array.isArray(value)) {
                         Object.assign(result, flatten(value as Record<string, unknown>, newKey));
                     } else if (Array.isArray(value)) {
-                        result[newKey] = JSON.stringify(value);
+                        result[newKey] = stringifyExact(value);
                     } else {
                         result[newKey] = value;
                     }
@@ -782,7 +811,7 @@ export const dataFormatOperations: OperationDefinition[] = [
             // Escape special markdown characters in cell content
             const escapeCell = (val: unknown): string => {
                 if (val === null || val === undefined) return '';
-                const str = String(val);
+                const str = exactText(val);
                 return str.replace(/\|/g, '\\|').replace(/\n/g, ' ');
             };
 

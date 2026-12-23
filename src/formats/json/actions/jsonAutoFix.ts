@@ -1,3 +1,5 @@
+import { parseExact, stringifyExact } from "../../../services/pipeline/exactJson";
+
 /**
  * JSON auto-fix utilities
  */
@@ -193,8 +195,7 @@ export function autoFixJson(content: string): AutoFixResult {
  */
 export function formatFixedJson(content: string, indentation: number = 2): string {
   try {
-    const parsed = JSON.parse(content);
-    return JSON.stringify(parsed, null, indentation);
+    return stringifyExact(parseExact(content), indentation);
   } catch {
     return content;
   }
@@ -247,9 +248,8 @@ export function sanitizeJson(content: string): SanitizeResult {
 
     // Try parsing the sanitized content
     try {
-      const parsed = JSON.parse(sanitized);
       // Format it nicely
-      const formatted = JSON.stringify(parsed, null, 2);
+      const formatted = stringifyExact(parseExact(sanitized), 2);
       return {
         success: true,
         sanitizedContent: formatted,
@@ -272,8 +272,7 @@ export function sanitizeJson(content: string): SanitizeResult {
  */
 export function formatSanitizedJson(content: string): string {
   try {
-    const parsed = JSON.parse(content);
-    return JSON.stringify(parsed, null, 2);
+    return stringifyExact(parseExact(content), 2);
   } catch {
     return content;
   }

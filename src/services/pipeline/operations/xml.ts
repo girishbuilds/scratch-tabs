@@ -1,5 +1,6 @@
 import { OperationDefinition } from "../types";
 import { operationRegistry } from "../OperationRegistry";
+import { exactText, parseExact } from "../exactJson";
 
 /**
  * XML Pipeline Operations
@@ -491,7 +492,7 @@ export const xmlOperations: OperationDefinition[] = [
 
             let data: unknown;
             try {
-                data = JSON.parse(input);
+                data = parseExact(input);
             } catch (e: any) {
                 throw new Error(`Failed to parse JSON: ${e.message}`);
             }
@@ -534,7 +535,7 @@ export const xmlOperations: OperationDefinition[] = [
                             }
                             // Handle text content
                             if (key === '_text') {
-                                return escapeXml(String(val));
+                                return escapeXml(exactText(val));
                             }
                             return toXml(val, key, level + 1);
                         })
@@ -544,7 +545,7 @@ export const xmlOperations: OperationDefinition[] = [
                     // Extract attributes
                     const attrs = entries
                         .filter(([key]) => key.startsWith('@'))
-                        .map(([key, val]) => ` ${key.substring(1)}="${escapeXml(String(val))}"`)
+                        .map(([key, val]) => ` ${key.substring(1)}="${escapeXml(exactText(val))}"`)
                         .join('');
 
                     // Check if children have nested content
@@ -555,14 +556,14 @@ export const xmlOperations: OperationDefinition[] = [
                     } else {
                         const textContent = entries.find(([key]) => key === '_text');
                         if (textContent) {
-                            return `${currentIndent}<${tagName}${attrs}>${escapeXml(String(textContent[1]))}</${tagName}>${newline}`;
+                            return `${currentIndent}<${tagName}${attrs}>${escapeXml(exactText(textContent[1]))}</${tagName}>${newline}`;
                         }
                         return `${currentIndent}<${tagName}${attrs}/>${newline}`;
                     }
                 }
 
                 // Primitive value
-                return `${currentIndent}<${tagName}>${escapeXml(String(value))}</${tagName}>${newline}`;
+                return `${currentIndent}<${tagName}>${escapeXml(exactText(value))}</${tagName}>${newline}`;
             };
 
             // Handle arrays at root level

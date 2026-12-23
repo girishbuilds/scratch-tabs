@@ -2,7 +2,14 @@ import { useCallback } from "react";
 import * as monaco from "monaco-editor"; // Import monaco namespace
 import { unstringifyJson } from "../utils/unstringify";
 import { extractJsonFromText } from "../utils/extractJson";
-import { minifyJson } from "../actions/jsonOperations";
+import {
+  flattenJson,
+  formatJson,
+  minifyJson,
+  removeEmptyValues,
+  sortJsonKeys,
+  unflattenJson,
+} from "../actions/jsonOperations";
 import { Tab } from "../../../types";
 
 export const useJsonOperations = (
@@ -56,30 +63,7 @@ export const useJsonOperations = (
   const handleSortKeys = useCallback(() => {
     if (!editor) return;
     try {
-      const content = editor.getValue();
-
-      const json = JSON.parse(content);
-
-      const sortObjectKeys = (obj: any): any => {
-        // Keep your recursive sort logic
-        if (obj === null) return null; // Handle null explicitly
-        if (Array.isArray(obj)) {
-          return obj.map(sortObjectKeys);
-        }
-        if (obj && typeof obj === "object") {
-          return Object.keys(obj)
-            .sort()
-            .reduce((acc: any, key) => {
-              acc[key] = sortObjectKeys(obj[key]);
-              return acc;
-            }, {});
-        }
-        return obj;
-      };
-
-      const sorted = sortObjectKeys(json);
-      const sortedContent = JSON.stringify(sorted, null, 2); // Assuming format after sort
-      applyEdit(sortedContent, "json.sortKeys"); // Use applyEdit
+      applyEdit(sortJsonKeys(editor.getValue()), "json.sortKeys");
     } catch (error) {
       console.error("Failed to sort JSON keys:", error);
     }
@@ -88,34 +72,7 @@ export const useJsonOperations = (
   const handleFlatten = useCallback(() => {
     if (!editor) return;
     try {
-      const content = editor.getValue();
-
-      const json = JSON.parse(content);
-      if (typeof json !== "object" || json === null || Array.isArray(json)) {
-        console.error("Flatten requires a JSON object.");
-        // Optionally show user error
-        return;
-      }
-
-      const flatten = (obj: any, prefix = "", res: any = {}): any => {
-        for (const key in obj) {
-          const newKey = prefix ? prefix + "." + key : key;
-          if (
-            typeof obj[key] === "object" &&
-            obj[key] !== null &&
-            !Array.isArray(obj[key])
-          ) {
-            flatten(obj[key], newKey, res);
-          } else {
-            res[newKey] = obj[key];
-          }
-        }
-        return res;
-      };
-
-      const flattened = flatten(json);
-      const flattenedContent = JSON.stringify(flattened, null, 2); // Format output
-      applyEdit(flattenedContent, "json.flatten"); // Use applyEdit
+      applyEdit(flattenJson(editor.getValue()), "json.flatten");
     } catch (error) {
       console.error("Failed to flatten JSON:", error);
     }
@@ -124,35 +81,7 @@ export const useJsonOperations = (
   const handleUnflatten = useCallback(() => {
     if (!editor) return;
     try {
-      const content = editor.getValue();
-
-      const json = JSON.parse(content);
-      if (typeof json !== "object" || json === null || Array.isArray(json)) {
-        console.error("Unflatten requires a flat JSON object.");
-        // Optionally show user error
-        return;
-      }
-
-      const unflatten = (data: any): any => {
-        if (Object(data) !== data || Array.isArray(data)) return data;
-        const regex = /\.?([^.[\]]+)|\[(\d+)\]/g;
-        const result: any = {};
-        for (const p in data) {
-          let cur = result;
-          let prop = "";
-          let m;
-          while ((m = regex.exec(p))) {
-            cur = cur[prop] || (cur[prop] = m[2] ? [] : {});
-            prop = m[2] || m[1];
-          }
-          cur[prop] = data[p];
-        }
-        return result[""] || result; // Handle root case
-      };
-
-      const unflattened = unflatten(json);
-      const unflattenedContent = JSON.stringify(unflattened, null, 2); // Format output
-      applyEdit(unflattenedContent, "json.unflatten"); // Use applyEdit
+      applyEdit(unflattenJson(editor.getValue()), "json.unflatten");
     } catch (error) {
       console.error("Failed to unflatten JSON:", error);
     }
@@ -161,53 +90,7 @@ export const useJsonOperations = (
   const handleRemoveEmpty = useCallback(() => {
     if (!editor) return;
     try {
-      const content = editor.getValue();
-
-      const json = JSON.parse(content);
-
-      const removeEmpty = (obj: any): any => {
-        if (Array.isArray(obj)) {
-          return obj
-            .map(removeEmpty) // Recurse into array elements
-            .filter(
-              (item) => item !== null && item !== undefined && item !== "",
-            ); // Filter null/undefined/empty strings
-        }
-
-        if (obj && typeof obj === "object") {
-          const newObj: any = {};
-          for (const key in obj) {
-            const value = removeEmpty(obj[key]); // Recurse into object values
-            // Keep if value is not null/undefined/empty string
-            // AND if it's an array, it's not empty
-            // AND if it's an object, it's not empty
-            if (
-              value !== null &&
-              value !== undefined &&
-              value !== "" &&
-              !(Array.isArray(value) && value.length === 0) &&
-              !(
-                typeof value === "object" &&
-                !Array.isArray(value) &&
-                Object.keys(value).length === 0
-              )
-            ) {
-              newObj[key] = value;
-            }
-          }
-          // Return null if the resulting object is empty, otherwise return the object
-          // This allows parent nodes to remove empty objects entirely
-          return Object.keys(newObj).length === 0 ? null : newObj;
-        }
-
-        // Keep non-empty primitives (handle empty string case here too)
-        return obj === "" || obj === null || obj === undefined ? null : obj;
-      };
-
-      // Initial call might result in null if the entire root object becomes empty
-      const cleaned = removeEmpty(json) ?? {}; // Default to empty object if root becomes null
-      const cleanedContent = JSON.stringify(cleaned, null, 2); // Format output
-      applyEdit(cleanedContent, "json.removeEmpty"); // Use applyEdit
+      applyEdit(removeEmptyValues(editor.getValue()), "json.removeEmpty");
     } catch (error) {
       console.error("Failed to remove empty values:", error);
     }
@@ -358,8 +241,7 @@ export const useJsonOperations = (
         formattedJson = firstJson.content; // Already formatted by extractJson
       } else {
         try {
-          const parsed = JSON.parse(firstJson.content);
-          formattedJson = JSON.stringify(parsed, null, 2);
+          formattedJson = formatJson(firstJson.content);
         } catch (e) {
           formattedJson = firstJson.content; // Use as-is if formatting fails
         }
@@ -377,8 +259,7 @@ export const useJsonOperations = (
             tabContent = jsonExtract.content; // Already formatted
           } else {
             try {
-              const parsed = JSON.parse(jsonExtract.content);
-              tabContent = JSON.stringify(parsed, null, 2);
+              tabContent = formatJson(jsonExtract.content);
             } catch (e) {
               tabContent = jsonExtract.content; // Use as-is if formatting fails
             }

@@ -10,6 +10,7 @@ import { generateCSharpClasses } from "../utils/generateCSharpClasses";
 import { convertToCsv } from "../utils/generateCsv";
 import { convertToYaml } from "../utils/generateYaml";
 import { convertToXml } from "../utils/generateXml";
+import { parseExact } from "../../../services/pipeline/exactJson";
 import { generateJsonSchema } from "../utils/jsonSchema";
 
 export const useJsonConversions = (
@@ -149,7 +150,7 @@ export const useJsonConversions = (
     try {
       const content = editor.getValue();
 
-      const json = JSON.parse(content);
+      const json = parseExact(content);
 
       const yaml = convertToYaml(json);
       const tab = {
@@ -170,7 +171,7 @@ export const useJsonConversions = (
     try {
       const content = editor.getValue();
 
-      const json = JSON.parse(content);
+      const json = parseExact(content);
 
       const xml = convertToXml(json);
       const tab = {

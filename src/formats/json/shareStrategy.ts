@@ -1,3 +1,4 @@
+import { parseExact, stringifyExact } from "../../services/pipeline/exactJson";
 import { ShareStrategy } from "../types";
 
 /**
@@ -56,13 +57,12 @@ export const jsonShareStrategy: ShareStrategy = {
         if (!keys || keys.length === 0) return content;
 
         try {
-            const parsed = JSON.parse(content);
+            const parsed = parseExact(content) as unknown[] | Record<string, unknown>;
 
             if (Array.isArray(parsed)) {
                 // Handle array root by treating selection as indices
-                return JSON.stringify(
+                return stringifyExact(
                     parsed.filter((_, index) => keys.includes(index.toString())),
-                    null,
                     2
                 );
             } else if (typeof parsed === "object" && parsed !== null) {
@@ -73,7 +73,7 @@ export const jsonShareStrategy: ShareStrategy = {
                         trimmed[key] = parsed[key];
                     }
                 });
-                return JSON.stringify(trimmed, null, 2);
+                return stringifyExact(trimmed, 2);
             }
 
             return content;

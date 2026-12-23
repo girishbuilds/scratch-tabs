@@ -64,6 +64,11 @@ function stripBom(text: string): string {
   return text.replace(/^\uFEFF/, "");
 }
 
+/** True for a JSON number literal that would change when read as a JavaScript number */
+export function isInexactNumber(text: string): boolean {
+  return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(text) && !isExact(text);
+}
+
 /** Literals in the text that would change when read as JavaScript numbers */
 export function findInexactNumbers(text: string): string[] {
   return numberLiterals(text).filter((literal) => !isExact(literal));
@@ -80,9 +85,33 @@ export function parseExact(text: string): unknown {
   );
 }
 
+/** Numeric text as a number, or marked when a number cannot hold it. */
+export function parseNumberExact(literal: string): number | string {
+  return isInexactNumber(literal) ? MARK + literal : Number(literal);
+}
+
+/** True for numbers from parseExact, including the marked ones */
+export function isNumber(value: unknown): boolean {
+  return typeof value === "number" || (typeof value === "string" && value.startsWith(MARK));
+}
+
+/** Turn marked numbers in serialized JSON, YAML or TOML into plain ones. Object keys stay strings. */
+export function unmarkNumbers(text: string, write = (literal: string) => literal): string {
+  return text.replace(/"\\(?:u0000|0)number:([^"]*)"(\s*:)?/g, (_match, literal: string, colon?: string) =>
+    colon ? `"${literal}"${colon}` : write(literal),
+  );
+}
+
 export function stringifyExact(value: unknown, indent?: number): string {
   const json = JSON.stringify(value, null, indent);
-  return json?.replace(/"\\u0000number:([^"]*)"/g, "$1");
+  return json && unmarkNumbers(json);
+}
+
+/** Like String(), for a value from parseExact. Objects are written as JSON. */
+export function exactText(value: unknown): string {
+  if (typeof value === "object" && value !== null) return stringifyExact(value);
+  const text = String(value);
+  return text.startsWith(MARK) ? text.slice(MARK.length) : text;
 }
 
 /** Parse JSON to ordinary values, for code that has to calculate with them. */

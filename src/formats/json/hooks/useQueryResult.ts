@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useJmespath } from './useJmespath';
+import { stringifyRestored } from '../../../services/pipeline/exactJson';
 
 export interface QueryResultValue {
   text: string;
@@ -14,11 +15,11 @@ export function useQueryResult(content: string, query: string): QueryResultValue
     if (error) return error;
     if (results === null) return '';
     try {
-      return JSON.stringify(results, null, 2);
+      return stringifyRestored(results, content, 2).json;
     } catch {
       return String(results);
     }
-  }, [results, error]);
+  }, [results, error, content]);
 
   return { text, error };
 }

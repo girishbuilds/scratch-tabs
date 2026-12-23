@@ -11,9 +11,12 @@
 import { operationRegistry } from "../../services/pipeline/OperationRegistry";
 import { OperationDefinition } from "../../services/pipeline/types";
 import {
+  exactText,
   findInexactNumbers,
+  parseExact,
   parseRounded,
   ROUNDED_NUMBERS_WARNING,
+  stringifyExact,
   stringifyRestored,
 } from "../../services/pipeline/exactJson";
 import {
@@ -78,6 +81,24 @@ function findJsonPathSyntaxError(path: string): string | null {
   if (quote) return `unterminated string (missing ${quote})`;
   if (stack.length > 0) return `missing closing "${stack[stack.length - 1]}"`;
   return null;
+}
+
+/**
+ * Run a JSONPath on ordinary numbers, so that filters can compare them, and
+ * read the matches from the exact document.
+ */
+function queryJsonPathExact(path: string, json: unknown, input: string): unknown[] {
+  const exact = parseExact(input);
+  const matches = JSONPath({ path, json: json as object, resultType: "all" }) as { pointer: string; value: unknown }[];
+  return matches.map(({ pointer, value }) => {
+    // Strings are never rounded, and for `~` they are key names rather than the value at the pointer
+    if (typeof value === "string") return value;
+    return pointer
+      .split("/")
+      .slice(1)
+      .map((key) => key.replace(/~1/g, "/").replace(/~0/g, "~"))
+      .reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], exact);
+  });
 }
 
 /**
@@ -160,7 +181,7 @@ const jsonOperations: OperationDefinition[] = [
       const output = (params.output as string) ?? "pretty";
       const indent = (params.indent as number) ?? 2;
 
-      const parsed = JSON.parse(input);
+      const parsed = parseExact(input);
 
       const sortKeys = (value: unknown, recursive: boolean): unknown => {
         if (value === null || typeof value !== "object") return value;
@@ -176,7 +197,7 @@ const jsonOperations: OperationDefinition[] = [
       };
 
       const result = sortKeys(parsed, deep);
-      return JSON.stringify(result, null, output === "pretty" ? indent : undefined);
+      return stringifyExact(result, output === "pretty" ? indent : undefined);
     },
     keywords: ["alphabetize", "order", "organize", "sort", "keys"],
     icon: "ArrowDownAZ",
@@ -299,17 +320,19 @@ const jsonOperations: OperationDefinition[] = [
       },
     ],
     processingMode: "entire",
-    execute: (input, params) => {
+    execute: (input, params, context) => {
       const path = (params.path as string) || "$";
       const outputFormat = (params.outputFormat as string) || "pretty";
       const indent = (params.indent as number) ?? 2;
 
       let json: unknown;
       try {
-        json = JSON.parse(input);
+        json = parseRounded(input);
       } catch {
         throw new Error("Invalid JSON input");
       }
+
+      if (findInexactNumbers(path).length > 0) context?.warn?.(ROUNDED_NUMBERS_WARNING);
 
       const syntaxError = findJsonPathSyntaxError(path);
       if (syntaxError) {
@@ -318,7 +341,7 @@ const jsonOperations: OperationDefinition[] = [
 
       let raw: unknown;
       try {
-        raw = JSONPath({ path, json });
+        raw = findInexactNumbers(input).length > 0 ? queryJsonPathExact(path, json, input) : JSONPath({ path, json });
       } catch (err) {
         throw new Error(
           `Invalid JSONPath "${path}": ${err instanceof Error ? err.message : String(err)}`,
@@ -333,12 +356,12 @@ const jsonOperations: OperationDefinition[] = [
 
       if (outputFormat === "lines") {
         return results
-          .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
+          .map(exactText)
           .join("\n");
       }
 
       const indentSize = outputFormat === "pretty" ? indent : undefined;
-      return JSON.stringify(results, null, indentSize);
+      return stringifyExact(results, indentSize);
     },
     keywords: ["jsonpath", "query", "filter", "extract", "jq", "select", "search"],
     icon: "Filter",
@@ -387,7 +410,7 @@ const jsonOperations: OperationDefinition[] = [
         throw new Error("At least one path is required");
       }
 
-      const source = JSON.parse(input);
+      const source = parseExact(input);
       const output: Record<string, unknown> = {};
 
       const readPath = (value: unknown, path: string): { found: boolean; value: unknown } => {
@@ -448,7 +471,7 @@ const jsonOperations: OperationDefinition[] = [
         }
       });
 
-      return JSON.stringify(output, null, indent === 0 ? undefined : indent);
+      return stringifyExact(output, indent === 0 ? undefined : indent);
     },
     keywords: ["pick", "select", "paths", "dot notation", "extract", "privacy", "scrub"],
     icon: "MousePointerClick",
@@ -480,15 +503,11 @@ const jsonOperations: OperationDefinition[] = [
     ],
     processingMode: "entire",
     execute: (input, params) => {
-      const base = JSON.parse(input);
-      const patch = JSON.parse((params.patch as string) || "{}");
+      const base = parseExact(input);
+      const patch = parseExact((params.patch as string) || "{}");
       const indent = (params.indent as number) ?? 2;
 
-      return JSON.stringify(
-        deepMergeJsonValues(base, patch, "later").value,
-        null,
-        indent,
-      );
+      return stringifyExact(deepMergeJsonValues(base, patch, "later").value, indent);
     },
     keywords: ["merge", "combine", "deep", "patch", "extend", "assign", "defaults", "mixin"],
     icon: "GitMerge",

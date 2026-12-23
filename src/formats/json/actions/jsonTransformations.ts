@@ -1,6 +1,7 @@
 /**
  * JSON key transformation utilities
  */
+import { parseExact, stringifyExact } from "../../../services/pipeline/exactJson";
 
 export const transformKeys = (obj: any, transform: (key: string) => string): any => {
   if (Array.isArray(obj)) {
@@ -58,9 +59,9 @@ export const toKebabCase = (str: string): string => {
 };
 
 export const transformJsonKeys = (content: string, transformFn: (key: string) => string): string => {
-  const json = JSON.parse(content);
+  const json = parseExact(content);
   const transformed = transformKeys(json, transformFn);
-  return JSON.stringify(transformed, null, 2);
+  return stringifyExact(transformed, 2);
 };
 
 export const transformToCamelCase = (content: string): string => {
