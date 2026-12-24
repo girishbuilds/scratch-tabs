@@ -37,4 +37,7 @@ coverage
 
 # Landing page videos are served from Bunny CDN, not committed
 /landing/video/
+# Landing page plan and the scripts that make those videos, kept locally
+/plans/landing-v2/
 /scratch-tabs-log-demo-*.mp4
+/scratch-tabs-pipeline-qr-demo.mp4
