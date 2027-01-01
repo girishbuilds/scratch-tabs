@@ -10,7 +10,7 @@ import { getWelcomeShortcuts } from "./utils/welcomeUtils";
 export const WelcomeShortcuts: React.FC = () => (
   <ul
     data-testid="welcome-shortcuts"
-    className="hidden md:flex mt-8 flex-wrap gap-4 justify-center text-xs text-secondary"
+    className="hidden md:flex phone:!hidden mt-8 flex-wrap gap-4 justify-center text-xs text-secondary"
   >
     {getWelcomeShortcuts().map(({ keys, label }) => (
       <li key={label}>

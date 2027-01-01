@@ -43,7 +43,7 @@ export const TabActions: React.FC<TabActionsProps> = ({
       </button>
       <button
         onClick={() => void handleNewCanvas(side === "right")}
-        className={BUTTON_CLASS}
+        className={`${BUTTON_CLASS} phone:hidden`}
         title="Canvas"
         data-testid="icon-new-canvas"
         data-side={side}

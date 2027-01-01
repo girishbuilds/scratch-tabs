@@ -8,6 +8,13 @@ import { createCaseTransformActions } from "./editorActions/caseTransforms";
 import { createEditorMenuActions } from "./editorActions/menuActions";
 import { useSplitViewContextKeys } from "./editorActions/useSplitViewContextKeys";
 import { useTabletContextActions } from "./editorActions/useTabletContextActions";
+import { isPhone } from "../utils/touchDevice";
+
+/** Editor menu entries left out on phones, where their UI does not fit. */
+const LARGE_SCREEN_ACTION_IDS = new Set([
+  "macro-recording",
+  "send-selection-to-canvas",
+]);
 
 interface UseEditorActionsProps {
   editor: Monaco.editor.IStandaloneCodeEditor | null;
@@ -100,10 +107,16 @@ export const useEditorActions = ({
     });
 
     // Macro, canvas, copy, download, compare and case transform entries
+    const hideLargeScreenActions = isPhone();
     const menuDisposables = [
       ...createEditorMenuActions({ side, latestActiveTabRef }),
       ...createCaseTransformActions(),
-    ].map((descriptor) => editor.addAction(descriptor));
+    ]
+      .filter(
+        ({ id }) =>
+          !(hideLargeScreenActions && LARGE_SCREEN_ACTION_IDS.has(id)),
+      )
+      .map((descriptor) => editor.addAction(descriptor));
 
     // Add Quick Transform context menu action
     quickTransformDisposableRef.current = editor.addAction({
@@ -139,35 +152,37 @@ export const useEditorActions = ({
     });
 
     // Add Transformations context menu action
-    transformationsDisposableRef.current = editor.addAction({
-      id: "transformations-pipeline",
-      label: "Transformations",
-      contextMenuGroupId: "navigation",
-      contextMenuOrder: 2.5,
-      run: (ed) => {
-        try {
-          const model = ed.getModel();
-          if (!model || model.isDisposed()) return;
+    if (!hideLargeScreenActions) {
+      transformationsDisposableRef.current = editor.addAction({
+        id: "transformations-pipeline",
+        label: "Transformations",
+        contextMenuGroupId: "navigation",
+        contextMenuOrder: 2.5,
+        run: (ed) => {
+          try {
+            const model = ed.getModel();
+            if (!model || model.isDisposed()) return;
 
-          const selection = ed.getSelection();
-          const fullContent = model.getValue();
-          const args = buildTransformationsModalArgs(fullContent, selection, (
-            range,
-          ) => model.getValueInRange(range));
+            const selection = ed.getSelection();
+            const fullContent = model.getValue();
+            const args = buildTransformationsModalArgs(fullContent, selection, (
+              range,
+            ) => model.getValueInRange(range));
 
-          openPipelineModal(
-            args.content,
-            args.selectedText,
-            args.selectionRange,
-          );
-        } catch (error) {
-          console.warn(
-            "[useEditorActions] Failed to open transformations pipeline:",
-            error,
-          );
-        }
-      },
-    });
+            openPipelineModal(
+              args.content,
+              args.selectedText,
+              args.selectionRange,
+            );
+          } catch (error) {
+            console.warn(
+              "[useEditorActions] Failed to open transformations pipeline:",
+              error,
+            );
+          }
+        },
+      });
+    }
 
     // Create context keys for AI actions
     try {

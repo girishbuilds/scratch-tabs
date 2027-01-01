@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Search } from '../Icons';
 import { toolService, ToolItem } from '../../services/toolService';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { NoToolResults } from './NoToolResults';
 import { ToolSection } from './ToolSection';
 import { ToolSelectorFooter } from './ToolSelectorFooter';
@@ -25,6 +26,7 @@ export const ToolSelectorModal: React.FC<ToolSelectorModalProps> = ({
     onClose,
     initialSearch = '',
 }) => {
+    const isPhone = useIsPhone();
     const [searchQuery, setSearchQuery] = useState(initialSearch);
     const [results, setResults] = useState<ToolSearchResults>(EMPTY_RESULTS);
     const [recentItems, setRecentItems] = useState<ToolItem[]>([]);
@@ -63,8 +65,16 @@ export const ToolSelectorModal: React.FC<ToolSelectorModalProps> = ({
     }, [selectedIndex]);
 
     const sections = useMemo(
-        () => buildToolSections(searchQuery, recentItems, results),
-        [searchQuery, recentItems, results],
+        () =>
+            isPhone
+                ? // Canvas, the only document type, needs a larger screen
+                  buildToolSections(
+                      searchQuery,
+                      recentItems.filter((item) => item.type !== 'document'),
+                      { ...results, documents: [] },
+                  )
+                : buildToolSections(searchQuery, recentItems, results),
+        [isPhone, searchQuery, recentItems, results],
     );
     const allItems = useMemo(() => flattenToolSections(sections), [sections]);
 

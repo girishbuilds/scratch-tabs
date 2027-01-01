@@ -93,9 +93,12 @@ export const AIStatusIcon: React.FC = () => {
   }
   // All other states use blue as default
 
+  // The models are 300 MB+ each, so phones only see this once one is in use
+  const isInUse = isReady || isLoading || isCodegenReady || isCodegenLoading;
+
   return (
     <div
-      className="relative"
+      className={isInUse ? "relative" : "relative phone:hidden"}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >

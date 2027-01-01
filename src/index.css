@@ -24,6 +24,23 @@
   }
 }
 
+/* Touch devices: fit the visible screen (100vh ignores browser toolbars) and
+   keep the page itself still, so only the panes inside the app scroll.
+   --app-height is set while the on-screen keyboard is open. */
+@media (pointer: coarse) {
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  @supports (height: 100dvh) {
+    .app-shell.h-screen {
+      height: var(--app-height, 100dvh);
+    }
+  }
+}
+
 @container (max-width: 520px) {
   .status-bar-cursor-position,
   .status-bar-cursor-divider {
