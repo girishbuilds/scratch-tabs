@@ -70,6 +70,26 @@ describe('ToolSelectorModal', () => {
         expect(screen.getByText('Canvas')).toBeInTheDocument();
     });
 
+    it('leaves Canvas out on phones', async () => {
+        const originalMatchMedia = window.matchMedia;
+        window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+        const canvas = { id: 'canvas', type: 'document', label: 'Canvas', icon: () => null };
+        const tablet = { id: 'tablet1', type: 'tablet', label: 'Base64', icon: () => null };
+        (toolService.getRecentItems as jest.Mock).mockResolvedValueOnce([canvas]);
+        (toolService.search as jest.Mock).mockResolvedValueOnce({
+            documents: [canvas],
+            tablets: [tablet],
+            smartViews: [],
+            formats: [],
+        });
+
+        render(<ToolSelectorModal onSelect={mockOnSelect} onClose={mockOnClose} />);
+
+        expect(await screen.findByText('Base64')).toBeInTheDocument();
+        expect(screen.queryByText('Canvas')).not.toBeInTheDocument();
+        window.matchMedia = originalMatchMedia;
+    });
+
     it('handles keyboard navigation', async () => {
         render(<ToolSelectorModal onSelect={mockOnSelect} onClose={mockOnClose} />);
 

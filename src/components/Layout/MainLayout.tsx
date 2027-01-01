@@ -6,6 +6,7 @@ import { useSplitViewStore } from "../../stores/splitViewStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { usePersistenceStore } from "../../stores/persistenceStore";
 import { useSplitViewResizer } from "../../hooks/useSplitViewResizer";
+import { useKeyboardAwareHeight } from "../../hooks/useKeyboardAwareHeight";
 import {
   useUrlTabHandler,
   handleInitialUrl,
@@ -330,6 +331,8 @@ const MainLayout: React.FC = () => {
   // URL tab handler
   useUrlTabHandler();
 
+  useKeyboardAwareHeight();
+
   if (!isAppInitialized) {
     return (
       <div className="app-loading-container">
@@ -340,7 +343,7 @@ const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-canvas text-main transition-colors duration-200">
+    <div className="app-shell h-screen flex flex-col bg-canvas text-main transition-colors duration-200">
       <div className="flex w-full h-full min-w-0 overflow-hidden">
         {tabCount === 0 && workspaces.length === 0 ? (
           <WelcomeScreen />

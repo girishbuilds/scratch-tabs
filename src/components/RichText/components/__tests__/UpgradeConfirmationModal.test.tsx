@@ -44,6 +44,20 @@ describe("UpgradeConfirmationModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves out the Canvas option on phones", () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+    renderModal(true);
+
+    expect(
+      screen.queryByRole("button", { name: /Paste in Canvas/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Paste in Rich Text/i }),
+    ).toBeInTheDocument();
+    window.matchMedia = originalMatchMedia;
+  });
+
   it("offers to open the data URL in a new tab when Monaco has content", () => {
     renderModal(false);
 

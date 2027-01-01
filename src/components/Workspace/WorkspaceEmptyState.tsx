@@ -4,6 +4,7 @@ import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { FolderOpen } from "../Icons";
 import { EmptyStateActionCard } from "./EmptyStateActionCard";
 import { useFileImport } from "../../hooks/useFileImport";
+import { useIsPhone } from "../../hooks/useIsPhone";
 import { ToolSelectorModal } from "../ToolSelector";
 import { toolService, ToolItem } from "../../services/toolService";
 import { DevToolsRow } from "../Welcome/DevToolsRow";
@@ -30,6 +31,7 @@ export const WorkspaceEmptyState: React.FC = () => {
     handleNewPopulatedTab,
   } = useRootStore();
   const { activeWorkspaceId, workspaces } = useWorkspaceStore();
+  const isPhone = useIsPhone();
   const containerRef = useRef<HTMLDivElement>(null);
   const [showToolSelector, setShowToolSelector] = useState(false);
 
@@ -152,14 +154,16 @@ export const WorkspaceEmptyState: React.FC = () => {
           onClick={handleNewTabClick}
           testId="new-tab-action"
         />
-        <EmptyStateActionCard
-          label="New Canvas"
-          description="Spatial workspace"
-          icon="canvas"
-          colorScheme="primary"
-          onClick={handleNewCanvasClick}
-          testId="new-canvas-action"
-        />
+        {!isPhone && (
+          <EmptyStateActionCard
+            label="New Canvas"
+            description="Spatial workspace"
+            icon="canvas"
+            colorScheme="primary"
+            onClick={handleNewCanvasClick}
+            testId="new-canvas-action"
+          />
+        )}
         <EmptyStateActionCard
           label="Paste"
           description="From Clipboard"
@@ -184,7 +188,7 @@ export const WorkspaceEmptyState: React.FC = () => {
       </div>
 
       {/* Keyboard Hints */}
-      <div className="mt-12 text-xs text-secondary flex flex-col sm:flex-row gap-4 text-center">
+      <div className="mt-12 text-xs text-secondary phone:hidden flex flex-col sm:flex-row gap-4 text-center">
         <span>
           <Kbd>Double Click</Kbd> to create tab
         </span>

@@ -346,4 +346,54 @@ describe('UseContextMenuConfig - Actions and Structure', () => {
     // Verify that context menu was closed
     expect(mockCloseContextMenu).toHaveBeenCalled();
   });
+
+  describe('on a phone', () => {
+    const originalMatchMedia = window.matchMedia;
+
+    beforeEach(() => {
+      window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+    });
+
+    afterEach(() => {
+      window.matchMedia = originalMatchMedia;
+    });
+
+    it('leaves out the entries that need a larger screen', () => {
+      const { result } = renderHook(() =>
+        useContextMenuConfig('test-tab-id', false, mockCloseContextMenu)
+      );
+      const ids = result.current.menuItems.map(item => item.id);
+
+      for (const id of [
+        'split-unsplit',
+        'compareClipboard',
+        'pipeline',
+        'macroRecording',
+        'sendTabToCanvas',
+        'sendSelectionToCanvas',
+      ]) {
+        expect(ids).not.toContain(id);
+      }
+      expect(ids).toEqual(expect.arrayContaining(['share', 'duplicate', 'download', 'close']));
+    });
+
+    it('keeps Unsplit, so an existing split view can be closed', () => {
+      mockUseSplitViewStore.mockReturnValue({
+        splitView: {
+          leftTabs: ['other-tab-id'],
+          rightTabs: ['test-tab-id'],
+          isSplit: true,
+          activeRightTabId: 'test-tab-id',
+        },
+      } as any);
+
+      const { result } = renderHook(() =>
+        useContextMenuConfig('test-tab-id', true, mockCloseContextMenu)
+      );
+
+      expect(
+        result.current.menuItems.find(item => item.id === 'split-unsplit')?.label,
+      ).toBe('Unsplit');
+    });
+  });
 });

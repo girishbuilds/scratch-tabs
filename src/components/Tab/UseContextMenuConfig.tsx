@@ -44,6 +44,7 @@ import {
 } from "./ContextMenuSubmenus";
 import { OpenInSubmenu } from "./OpenInSubmenu";
 import type { CanvasSendSource } from "../../features/canvas/utils/canvasSendSource";
+import { useIsPhone } from "../../hooks/useIsPhone";
 import { createCanvasSendSourceFromTab } from "../../features/canvas/utils/canvasSendSource";
 import { getCanvasEditorSelection } from "../../features/canvas/utils/canvasEditorSelection";
 import { useActiveEditorStore } from "../../stores/activeEditorStore";
@@ -108,6 +109,7 @@ export const useContextMenuConfig = (
   const tabsStore = useTabsStore();
   const splitViewStore = useSplitViewStore();
   const rootStore = useRootStore();
+  const isPhone = useIsPhone();
   const { activeWorkspaceId } = useWorkspaceStore();
   const { setForceShowToolbar } = useMacroStore();
   const { summarizeTextWithModal, ai } = useAIStore();
@@ -146,7 +148,7 @@ export const useContextMenuConfig = (
   const isPinned = tab?.isPinned || false;
   const canDownload = !!tab && !tab.isTablet;
   const canRename = !!tab;
-  const canSendToCanvas = !!tab && getTabContentKind(tab) === "text";
+  const canSendToCanvas = !isPhone && !!tab && getTabContentKind(tab) === "text";
   const canMergeTabs = !!tab && getTabContentKind(tab) === "text" &&
     tabsStore.tabs.filter((candidate) =>
       candidate.workspaceId === tab.workspaceId &&
@@ -488,7 +490,7 @@ Add any other context about the problem here.
       label: "Compare with Clipboard",
       icon: ClipboardPaste,
       action: handleCompareFromClipboard,
-      condition: !!canCompareFromClipboard,
+      condition: !!canCompareFromClipboard && !isPhone, // Opens a split view
     },
     // 4. Split Right / Unsplit
     {
@@ -496,7 +498,7 @@ Add any other context about the problem here.
       label: canUnsplit ? "Unsplit" : "Split Right",
       icon: canUnsplit ? Maximize : Split,
       action: () => handleSimpleAction(canUnsplit ? rootStore.unsplitScreen : rootStore.splitScreen, tabId),
-      condition: canUnsplit || canSplit,
+      condition: canUnsplit || (canSplit && !isPhone),
     },
     // Move Right
     {
@@ -547,7 +549,7 @@ Add any other context about the problem here.
       label: "Transformation Pipeline",
       icon: Play,
       action: handleOpenPipeline,
-      condition: !!tab && !tab.isTablet && !tab.isRich,
+      condition: !isPhone && !!tab && !tab.isTablet && !tab.isRich,
     },
     // Macro Recording
     {
@@ -555,7 +557,7 @@ Add any other context about the problem here.
       label: "Macro Recording",
       icon: Circle,
       action: handleMacroRecording,
-      condition: !!tab && !tab.isTablet && !tab.isRich,
+      condition: !isPhone && !!tab && !tab.isTablet && !tab.isRich,
     },
     // Summarize
     {

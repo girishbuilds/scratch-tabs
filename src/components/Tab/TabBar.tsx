@@ -20,7 +20,6 @@ import {
   DndContext,
   DragEndEvent,
   DragStartEvent,
-  PointerSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -31,6 +30,7 @@ import { KeyboardSensor } from "@dnd-kit/core";
 import { SortableTabList } from "./SortableTabList";
 import { NEW_TAB_PREFIX } from "../../constants";
 import { getTabContentKind } from "../../utils/tabContentKind";
+import { MouseOnlyPointerSensor } from "../../utils/mouseOnlyPointerSensor";
 
 // Constants for scroll behavior
 const SCROLL_SAVE_DEBOUNCE_MS = 300;
@@ -110,7 +110,7 @@ export const TabBar: React.FC<TabBarProps> = ({
   // Setup DnD sensors
   const sensors = useSensors(
     // 1. Mouse/Pen: Drag after moving 5px (prevents accidental clicks becoming drags)
-    useSensor(PointerSensor, {
+    useSensor(MouseOnlyPointerSensor, {
       activationConstraint: {
         distance: 5,
       },

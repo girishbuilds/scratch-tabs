@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Code, FileText, ImageIcon, Layers, X } from "../../Icons";
+import { useIsPhone } from "../../../hooks/useIsPhone";
 import { ImagePastePreview } from "./ImagePastePreview";
 import {
   findImagePasteOptionByShortcut,
@@ -27,6 +28,7 @@ export const UpgradeConfirmationModal: React.FC<UpgradeConfirmationModalProps> =
   onPasteInRichText,
   onPasteInCanvas,
 }) => {
+  const isPhone = useIsPhone();
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +39,9 @@ export const UpgradeConfirmationModal: React.FC<UpgradeConfirmationModalProps> =
     }
   }, [isOpen]);
 
-  const options = getImagePasteOptions(isCurrentTabEmpty);
+  const options = getImagePasteOptions(isCurrentTabEmpty).filter(
+    ({ id }) => !(isPhone && id === "canvas"),
+  );
   const optionActions: Record<ImagePasteOptionId, () => void | Promise<void>> = {
     canvas: onPasteInCanvas,
     richText: onPasteInRichText,
@@ -144,7 +148,7 @@ export const UpgradeConfirmationModal: React.FC<UpgradeConfirmationModalProps> =
                   </span>
                 </span>
                 <kbd
-                  className="mt-0.5 flex-none rounded border border-base px-1.5 text-xs text-muted"
+                  className="mt-0.5 flex-none rounded border border-base px-1.5 text-xs text-muted phone:hidden"
                   aria-hidden="true"
                 >
                   {shortcut}
@@ -154,7 +158,7 @@ export const UpgradeConfirmationModal: React.FC<UpgradeConfirmationModalProps> =
           })}
         </div>
 
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-xs text-muted phone:hidden">
           Press 1-3 to choose, Enter for the highlighted option, Esc to cancel.
         </p>
 

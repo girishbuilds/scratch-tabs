@@ -104,6 +104,15 @@ export default {
     // Note: Basic semantic colors (bg-surface, text-main, border-base, text-success, etc.)
     // are auto-generated from extend.colors above and support opacity modifiers
     // Only define utilities here that combine multiple properties or need special logic
+    // `phone:` - phone-sized touch devices only. Requires a coarse primary pointer,
+    // so it never applies with a mouse. Keep in sync with src/utils/touchDevice.ts.
+    function ({ addVariant }) {
+      addVariant(
+        'phone',
+        '@media (pointer: coarse) and (max-width: 767.98px), (pointer: coarse) and (max-width: 960px) and (max-height: 500px)',
+      );
+    },
+
     function ({ addUtilities }) {
       addUtilities({
         // SUBTLE BACKGROUND UTILITIES

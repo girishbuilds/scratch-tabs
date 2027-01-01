@@ -135,4 +135,18 @@ describe("useEditorActions Transformations action", () => {
     expect(openModal).toHaveBeenCalledTimes(1);
     expect(openModal).toHaveBeenCalledWith("full content", "selected", selection);
   });
+
+  it("registers only the actions that fit on phones", () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+    const { actions, editor } = createEditor(createSelection(true));
+
+    renderHook(() => useEditorActions(baseProps(editor) as any));
+
+    expect(actions["transformations-pipeline"]).toBeUndefined();
+    expect(actions["macro-recording"]).toBeUndefined();
+    expect(actions["send-selection-to-canvas"]).toBeUndefined();
+    expect(actions["copy-all-content"]).toBeDefined();
+    window.matchMedia = originalMatchMedia;
+  });
 });
