@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
+import { useThemeStore } from "../stores/themeStore";
 
 interface MonacoDiffViewerProps {
   leftContent: string;
@@ -33,6 +34,7 @@ export const MonacoDiffViewer: React.FC<MonacoDiffViewerProps> = ({
   leftLabel,
   rightLabel,
 }) => {
+  const isDarkMode = useThemeStore((state) => state.isDarkMode);
   const containerRef = useRef<HTMLDivElement>(null);
   const diffEditorRef = useRef<monaco.editor.IStandaloneDiffEditor | null>(null);
   const modelsRef = useRef<{
@@ -58,7 +60,7 @@ export const MonacoDiffViewer: React.FC<MonacoDiffViewerProps> = ({
       originalEditable: false,
       readOnly: true,
       renderSideBySide: true,
-      theme: "vs-dark",
+      theme: isDarkMode ? "vs-dark" : "vs",
       automaticLayout: true,
       enableSplitViewResizing: false,
       scrollBeyondLastLine: false,
@@ -87,6 +89,11 @@ export const MonacoDiffViewer: React.FC<MonacoDiffViewerProps> = ({
       modelsRef.current = { original: null, modified: null };
     };
   }, []); // Only run once on mount
+
+  // Monaco has one theme for all editors, so follow the app theme
+  useEffect(() => {
+    monaco.editor.setTheme(isDarkMode ? "vs-dark" : "vs");
+  }, [isDarkMode]);
 
   // Update content when props change
   useEffect(() => {
@@ -118,11 +125,11 @@ export const MonacoDiffViewer: React.FC<MonacoDiffViewerProps> = ({
     <div className="flex flex-col h-full">
       {/* Optional labels */}
       {(leftLabel || rightLabel) && (
-        <div className="flex-none grid grid-cols-2 gap-px bg-gray-700/50 text-xs text-gray-400 font-medium">
-          <div className="bg-gray-800 px-3 py-1.5">
+        <div className="flex-none grid grid-cols-2 gap-px bg-surface-highlight text-xs text-secondary font-medium">
+          <div className="bg-surface-secondary px-3 py-1.5">
             {leftLabel || "Original"}
           </div>
-          <div className="bg-gray-800 px-3 py-1.5">
+          <div className="bg-surface-secondary px-3 py-1.5">
             {rightLabel || "Modified"}
           </div>
         </div>

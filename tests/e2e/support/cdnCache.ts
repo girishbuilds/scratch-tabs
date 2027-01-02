@@ -4,10 +4,10 @@ import * as path from 'path';
 import type { BrowserContext, Route } from '@playwright/test';
 
 /**
- * Serves the app's third-party assets (Monaco from jsdelivr, Google Fonts) from a local disk cache.
+ * Serves the app's third-party assets (Google Fonts, and Mermaid's jsdelivr fallback) from a local disk cache.
  *
  * Every scenario gets a fresh browser context with an empty HTTP cache, so each page load would
- * otherwise re-download several MB from public CDNs. The fonts stylesheet blocks `load` and
+ * otherwise re-download them from public CDNs. The fonts stylesheet blocks `load` and
  * `networkidle` waits on all of it, so a slow CDN response (worse with parallel shards) surfaced as
  * random 30s timeouts in "I am on the homepage". Responses are fetched once, then reused by every
  * context, shard and later run.
@@ -29,8 +29,8 @@ interface CachedResponse {
   body: Buffer;
 }
 
-// Decoded entries, so the disk read, JSON parse and base64 decode (Monaco is about 5 MB) happen once
-// per process instead of once per request, which would block this process's event loop.
+// Decoded entries, so the disk read, JSON parse and base64 decode happen once per process instead of
+// once per request, which would block this process's event loop.
 const memory = new Map<string, CachedResponse>();
 
 // One in-flight fetch per URL so concurrent scenarios in this process don't all hit the CDN.

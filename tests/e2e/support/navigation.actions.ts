@@ -1,7 +1,27 @@
 import { Page, expect } from '@playwright/test';
 
 export class NavigationActions {
+  private blockedRequests: { url: string; type: string }[] = [];
+
   constructor(private page: Page) { }
+
+  /** Simulates having no internet while the app itself is still served. */
+  async blockExternalSites() {
+    const appHost = new URL(process.env.BASE_URL ?? 'http://localhost:5173/').host;
+    await this.page.route(
+      (url) => url.protocol.startsWith('http') && url.host !== appHost,
+      (route) => {
+        const request = route.request();
+        this.blockedRequests.push({ url: request.url(), type: request.resourceType() });
+        return route.abort();
+      },
+    );
+  }
+
+  async expectNoExternalScripts() {
+    const scripts = this.blockedRequests.filter((request) => request.type === 'script');
+    expect(scripts).toEqual([]);
+  }
 
   async navigateToHome() {
     await this.page.goto(process.env.BASE_URL ?? 'http://localhost:5173/');

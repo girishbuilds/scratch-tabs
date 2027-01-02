@@ -8,9 +8,10 @@ import { StorageProviderFactory } from "./db";
 import { ShareURLHandler } from "./components/Share/ShareURLHandler";
 import DragDropOverlay from "./components/DragDropOverlay";
 import { lazyWithReload } from "./utils/chunkLoadUtils";
-import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
+import { setupMonaco } from "./services/monacoSetup";
 
-// Initialize language providers once when the app loads
+// Use the bundled Monaco, then initialize language providers, once when the app loads
+setupMonaco();
 initializeFormatProviders();
 
 // Lazy load MainLayout with auto-reload on chunk errors (stale deployment recovery)
@@ -28,8 +29,6 @@ const AppLoadingFallback = () => (
 );
 
 function App() {
-  const isDarkMode = useThemeStore((state) => state.isDarkMode);
-
   useEffect(() => {
     broadcastManager.initialize();
     useThemeStore.getState().initializeTheme();
@@ -46,10 +45,6 @@ function App() {
       })
       .catch((error) => console.error("[Storage] Orphan purge failed:", error));
   }, []);
-
-  useEffect(() => {
-    monaco.editor.setTheme(isDarkMode ? "vs-dark" : "vs");
-  }, [isDarkMode]);
 
   return (
     <BrowserRouter>
