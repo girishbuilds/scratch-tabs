@@ -520,7 +520,11 @@ export const TabBar: React.FC<TabBarProps> = ({
   };
 
   const handleCreateNewTab = () => {
-    if (!canAddNewTab(isRightSide)) return;
+    if (!canAddNewTab(isRightSide)) {
+      // At the limit, this switches to an existing empty tab
+      void useRootStore.getState().handleNewTab(isRightSide);
+      return;
+    }
 
     // Count tabs excluding the Welcome tab for proper numbering (same logic as handleNewTab)
     const currentTabs = tabs.filter((t) => t.workspaceId === activeWorkspaceId);

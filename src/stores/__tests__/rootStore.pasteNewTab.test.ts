@@ -30,6 +30,8 @@ jest.mock("../clipboardStore", () => ({
 }));
 
 import { useRootStore } from "../rootStore";
+import { useTabsStore } from "../tabsStore";
+import { useWorkspaceStore } from "../workspaceStore";
 import { usePasteFallbackStore } from "../pasteFallbackStore";
 
 describe("RootStore.handleNewTabFromPaste", () => {
@@ -65,10 +67,22 @@ describe("RootStore.handleNewTabFromPaste", () => {
 
   it("routes an image-only clipboard to the image tab flow instead of a text tab", async () => {
     mockReadImageOnlyDataUrl.mockResolvedValue("data:image/png;base64,abc");
+    (useWorkspaceStore.getState as jest.Mock).mockReturnValue({
+      ensureWorkspace: () => Promise.resolve("ws1"),
+    });
+    (useTabsStore.getState as jest.Mock).mockReturnValue({ tabs: [] });
+    Object.defineProperty(globalThis, "crypto", {
+      configurable: true,
+      value: { randomUUID: () => "image-tab-id" },
+    });
+    const addTab = jest.fn();
+    useRootStore.setState({ addTab });
 
     const result = await useRootStore.getState().handleNewTabFromPaste(true);
 
-    expect(canAddNewTab).toHaveBeenCalledWith(true);
+    // A paste is never stopped by the empty tab limit
+    expect(canAddNewTab).not.toHaveBeenCalled();
+    expect(addTab).toHaveBeenCalledWith(expect.objectContaining({ isRich: true }), true);
     expect(handleNewTab).not.toHaveBeenCalled();
     expect(readText).not.toHaveBeenCalled();
     expect(result).toBeUndefined();

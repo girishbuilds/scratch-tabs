@@ -59,6 +59,20 @@ const getConfirmButtonText = (type: string | null): string => {
   return "Confirm";
 };
 
+const withoutSpacing = (content: string): string => content.replace(/\s+/g, "");
+
+/**
+ * True when nothing of the user's would be lost by replacing the content.
+ * Spacing is ignored because samples are reformatted when they load.
+ */
+const isReplaceableContent = (content: string): boolean => {
+  const current = withoutSpacing(content);
+  if (current === "") return true;
+  return formatRegistry
+    .getAll()
+    .some((format) => withoutSpacing(format.sampleContent()) === current);
+};
+
 // Define the return type of the hook
 export interface UseContextMenuConfigReturn {
   menuItems: MenuItem[];
@@ -220,6 +234,24 @@ export const useContextMenuConfig = (
       const currentTab = tabsStore.tabs.find((t) => t.id === tabId);
       if (currentTab && !currentTab.isTablet) {
         const sampleContent = language.sampleContent();
+        const currentContent =
+          modelManager.getContent(tabId) ?? currentTab.content ?? "";
+
+        // Only replace a tab that is empty or still holds an unedited sample
+        if (!isReplaceableContent(currentContent)) {
+          void rootStore.handleNewPopulatedTab(
+            {
+              title: `${language.name} sample`,
+              content: sampleContent,
+              language: languageId,
+              languageLocked: true,
+            },
+            isRightSide,
+          );
+          closeContextMenu();
+          return;
+        }
+
         // Update language and content in store first (works for both active and inactive tabs)
         rootStore.updateTabLanguage(tabId, languageId, true);
         rootStore.updateTabContent(tabId, sampleContent);

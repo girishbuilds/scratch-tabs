@@ -4,6 +4,7 @@ import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { FolderOpen } from "../Icons";
 import { EmptyStateActionCard } from "./EmptyStateActionCard";
 import { useFileImport } from "../../hooks/useFileImport";
+import { usePasteAnywhere } from "../../hooks/usePasteAnywhere";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { ToolSelectorModal } from "../ToolSelector";
 import { toolService, ToolItem } from "../../services/toolService";
@@ -75,15 +76,13 @@ export const WorkspaceEmptyState: React.FC = () => {
     handleNewTab(false);
   }, [handleNewTab]);
 
-  const handlePaste = useCallback(
-    async (e: React.ClipboardEvent<HTMLDivElement>) => {
-      const text = e.clipboardData.getData("text");
-      if (text) {
-        handleNewTab(false, text);
-      }
+  const handlePasteText = useCallback(
+    (text: string) => {
+      void handleNewTab(false, text);
     },
     [handleNewTab]
   );
+  usePasteAnywhere(handlePasteText);
 
   const handleOpenToolSelector = useCallback(() => {
     setTimeout(() => {
@@ -126,7 +125,6 @@ export const WorkspaceEmptyState: React.FC = () => {
         className="h-full w-full flex flex-col items-center justify-center bg-canvas text-main p-8 animate-in fade-in duration-300 cursor-pointer outline-none"
         data-testid="workspace-empty-state"
         onDoubleClick={handleDoubleClick}
-        onPaste={handlePaste}
         tabIndex={-1}
       >
       {/* Icon Graphic */}

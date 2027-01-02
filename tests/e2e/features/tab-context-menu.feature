@@ -47,6 +47,18 @@ Feature: Tab context menu
     Then the active editor content should contain "#"
     And the status bar language should be "Markdown"
 
+  Scenario: Loading a sample does not replace text in the tab
+    When I click the icon for "New tab"
+    Then the "Scratch 1" tab should be active
+    When I type "My own notes" into the editor
+    When I right-click the "Scratch 1" tab
+    And I select "From Sample" from the context menu
+    When I select "JSON" from the "From Sample" submenu
+    Then the "JSON sample" tab should be active
+    And the status bar language should be "JSON"
+    When I click the "Scratch 1" tab
+    Then the active editor content should contain "My own notes"
+
   @clipboard
   Scenario: Duplicate tab using context menu
     When I create a new tab from the document menu and clipboard
@@ -218,7 +230,6 @@ Feature: Tab context menu
   Scenario: Download tab content using context menu
     When I click the icon for "New tab"
     Then the "Scratch 1" tab should be active
-    When I type "Hello World!\nThis is test content for download." into the editor
     When I right-click the "Scratch 1" tab
     And I select "From Sample" from the context menu
     When I select "JSON" from the "From Sample" submenu
@@ -230,14 +241,12 @@ Feature: Tab context menu
   Scenario: Download all tabs using context menu
     When I click the icon for "New tab"
     Then the "Scratch 1" tab should be active
-    When I type "First tab content" into the editor
     When I right-click the "Scratch 1" tab
     And I select "From Sample" from the context menu
     When I select "JSON" from the "From Sample" submenu
     Then the status bar language should be "JSON"
     When I click the icon for "New tab"
     Then the "Scratch 2" tab should be active
-    When I type "Second tab content" into the editor
     When I right-click the "Scratch 2" tab
     And I select "From Sample" from the context menu
     When I select "CSV / TSV" from the "From Sample" submenu

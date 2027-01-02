@@ -172,6 +172,17 @@ const _broadcastMetadataUpdate = async (workspaceId: string): Promise<void> => {
   }
 };
 
+/** The most recent empty text tab on one side of the workspace. */
+const _findLastEmptyTabId = (isRightSide: boolean): string | undefined => {
+  const { tabs } = useTabsStore.getState();
+  const { splitView } = useSplitViewStore.getState();
+  const tabIds = isRightSide ? splitView.rightTabs : splitView.leftTabs;
+  return [...tabIds].reverse().find((id) => {
+    const tab = tabs.find((candidate) => candidate.id === id);
+    return tab !== undefined && isTabEmpty(tab);
+  });
+};
+
 /**
  * Creates a new rich text tab for image pasting
  */
@@ -181,8 +192,7 @@ const _createImageTab = async (
   storeActions: RootStore,
   createFinalTabObjectFn: (partialInputTab: Partial<Tab>, workspaceId: string, options: { defaultTitle: string; initialContent?: string }) => Tab
 ): Promise<void> => {
-  const { canAddNewTab, addTab } = storeActions;
-  if (!canAddNewTab(isRightSide)) return;
+  const { addTab } = storeActions;
 
   // Store image data for the rich text editor
   const { useClipboardStore } = await import('./clipboardStore');
@@ -347,8 +357,13 @@ export const useRootStore = create<RootStore>((set, get) => {
     },
 
     handleNewTab: async (isRightSide, content) => {
-      const { canAddNewTab, addTab } = get();
-      if (!canAddNewTab(isRightSide)) return undefined;
+      const { canAddNewTab, addTab, setActiveTab } = get();
+      // The limit only stops empty tabs piling up, so it never drops content
+      if (!content && !canAddNewTab(isRightSide)) {
+        const emptyTabId = _findLastEmptyTabId(isRightSide);
+        if (emptyTabId) setActiveTab(emptyTabId);
+        return undefined;
+      }
       const ensuredWorkspaceId = await useWorkspaceStore
         .getState()
         .ensureWorkspace();

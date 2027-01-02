@@ -182,10 +182,15 @@ export const SortableTab: React.FC<SortableTabProps> = ({
     };
   }, []);
 
-  const handleCloseClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    e.preventDefault(); // Prevent any default behavior
-
+  /**
+   * Closes the tab, asking first when it has content.
+   * @param anchor Where the question appears
+   */
+  const requestClose = async (
+    anchor: DOMRect,
+    shouldBypassConfirmation: boolean,
+    closeEvent: React.MouseEvent<HTMLButtonElement>,
+  ) => {
     // Force hide tooltip immediately when close button is clicked
     if (onForceHideTooltip) {
       onForceHideTooltip();
@@ -193,16 +198,13 @@ export const SortableTab: React.FC<SortableTabProps> = ({
       onMouseLeaveTab(tab.id);
     }
 
-    // Check if CTRL key is pressed - if so, bypass confirmation
-    const shouldBypassConfirmation = e.ctrlKey || e.metaKey; // Include metaKey for Mac Cmd+click
-    const closeButtonBounds = e.currentTarget.getBoundingClientRect();
     const needsConfirmation = await shouldConfirmTabClose(
       tab,
       shouldBypassConfirmation,
     );
 
     if (needsConfirmation) {
-      const rect = closeButtonBounds;
+      const rect = anchor;
 
       // Calculate position ensuring the dialog stays on screen
       const dialogHeight = 140; // Slightly larger estimate for the confirmation dialog
@@ -239,8 +241,20 @@ export const SortableTab: React.FC<SortableTabProps> = ({
       setConfirmationPositionType(positionType);
       setShowConfirmation(true);
     } else {
-      onClose(e);
+      onClose(closeEvent);
     }
+  };
+
+  const handleCloseClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.preventDefault(); // Prevent any default behavior
+
+    // CTRL+click, or Cmd+click on a Mac, skips the confirmation
+    return requestClose(
+      e.currentTarget.getBoundingClientRect(),
+      e.ctrlKey || e.metaKey,
+      e,
+    );
   };
 
   const handleConfirmClose = () => {
@@ -291,14 +305,20 @@ export const SortableTab: React.FC<SortableTabProps> = ({
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Handle middle mouse button click for closing tab
+    // Middle click closes the tab, with the same protection as the X button.
+    // Pinned tabs have no X button, so middle click leaves them alone too.
     if (e.button === 1) {
       e.preventDefault();
       e.stopPropagation();
+      if (tab.isPinned) return;
       const syntheticEvent = new MouseEvent(
         "click",
       ) as unknown as React.MouseEvent<HTMLButtonElement>;
-      onClose(syntheticEvent);
+      void requestClose(
+        e.currentTarget.getBoundingClientRect(),
+        false,
+        syntheticEvent,
+      );
       return;
     }
 
