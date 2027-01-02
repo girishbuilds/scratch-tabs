@@ -93,7 +93,11 @@ export class CanvasActions {
   async createCanvas() {
     const button = this.page.getByTestId("icon-new-canvas").first();
     await expect(button).toBeVisible();
+    // Wait for the tab, because a second Canvas created too soon gets the same name
+    const canvasTabs = this.page.locator('[data-testid^="tab-Canvas "]');
+    const existing = await canvasTabs.count();
     await button.click();
+    await expect(canvasTabs).toHaveCount(existing + 1);
   }
 
   async createCanvasWithKeyboard() {

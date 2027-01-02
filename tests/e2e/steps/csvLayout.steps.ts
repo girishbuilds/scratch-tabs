@@ -18,14 +18,22 @@ CsvLayoutThen('every CSV column should be narrower than {int} pixels', async fun
 });
 
 CsvLayoutThen('every CSV column header button should be inside its column', async function() {
-  for (const header of await this.page.locator(dataHeaders).all()) {
-    const column = await header.boundingBox();
-    for (const button of await header.locator('button').all()) {
-      const box = await button.boundingBox();
-      csvLayoutExpect(box.x).toBeGreaterThanOrEqual(column.x);
-      csvLayoutExpect(box.x + box.width).toBeLessThanOrEqual(column.x + column.width);
-    }
-  }
+  const headers = this.page.locator(dataHeaders);
+  await csvLayoutExpect(headers.first()).toBeVisible();
+  // Measured in one step: the table replaces its header buttons while it settles, so a button
+  // found in one call can be gone by the next.
+  const outside = await headers.evaluateAll((columns: Element[]) =>
+    columns.flatMap((column) => {
+      const columnBox = column.getBoundingClientRect();
+      return Array.from(column.querySelectorAll('button'))
+        .filter((button) => {
+          const box = button.getBoundingClientRect();
+          return box.width === 0 || box.left < columnBox.left || box.right > columnBox.right;
+        })
+        .map((button) => button.getAttribute('aria-label') ?? button.title);
+    }),
+  );
+  csvLayoutExpect(outside).toEqual([]);
 });
 
 CsvLayoutThen('the value filter popup should be fully visible', async function() {
