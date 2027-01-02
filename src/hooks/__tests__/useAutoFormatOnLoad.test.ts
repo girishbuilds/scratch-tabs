@@ -276,4 +276,19 @@ describe("useAutoFormatOnLoad", () => {
 
     consoleSpy.mockRestore();
   });
+
+  it("should not format a pasted CSV, where spacing is part of the data", () => {
+    renderHook(() =>
+      useAutoFormatOnLoad({
+        editor: mockEditor,
+        activeTab: createMockTab({ language: "csv" }),
+      })
+    );
+
+    act(() => {
+      jest.advanceTimersByTime(150);
+    });
+
+    expect(mockFormatAction.run).not.toHaveBeenCalled();
+  });
 });

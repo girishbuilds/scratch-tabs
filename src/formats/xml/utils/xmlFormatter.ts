@@ -97,11 +97,7 @@ function renderElement(
   preserveSpace: boolean,
 ): void {
   const pad = indent.repeat(depth);
-  const attrs = Array.from(element.attributes);
-  if (options.sortAttributes) {
-    attrs.sort((left, right) => left.name.localeCompare(right.name));
-  }
-  const attrText = attrs.map((attr) => ` ${attr.name}="${escapeAttribute(attr.value)}"`).join("");
+  const attrText = renderAttributes(element, options.sortAttributes);
   const elementPreserveSpace = preserveSpace || element.getAttribute("xml:space") === "preserve";
   const children = Array.from(element.childNodes);
   const meaningfulChildren = elementPreserveSpace
@@ -121,8 +117,14 @@ function renderElement(
     const value =
       child.nodeType === Node.CDATA_SECTION_NODE
         ? `<![CDATA[${child.textContent ?? ""}]]>`
-        : escapeText(elementPreserveSpace ? (child.textContent ?? "") : (child.textContent ?? "").trim());
+        : escapeText(child.textContent ?? "");
     lines.push(`${pad}<${element.nodeName}${attrText}>${value}</${element.nodeName}>`);
+    return;
+  }
+
+  // Text mixed with tags: spacing between them is part of the content
+  if (meaningfulChildren.some(isTextual)) {
+    lines.push(`${pad}${renderInline(element, options)}`);
     return;
   }
 
@@ -131,10 +133,49 @@ function renderElement(
   lines.push(`${pad}</${element.nodeName}>`);
 }
 
+function isTextual(node: Node): boolean {
+  return node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE;
+}
+
+/** Renders a node without adding or removing any spacing. */
+function renderInline(
+  node: Node,
+  options: Required<Pick<XmlFormatOptions, "preserveComments" | "sortAttributes">>,
+): string {
+  if (node.nodeType === Node.ELEMENT_NODE) {
+    const element = node as Element;
+    const attrText = renderAttributes(element, options.sortAttributes);
+    const children = Array.from(element.childNodes)
+      .map((child) => renderInline(child, options))
+      .join("");
+    return children
+      ? `<${element.nodeName}${attrText}>${children}</${element.nodeName}>`
+      : `<${element.nodeName}${attrText}/>`;
+  }
+  if (node.nodeType === Node.TEXT_NODE) return escapeText(node.textContent ?? "");
+
+  const lines: string[] = [];
+  renderNode(node, lines, 0, "", options, true);
+  return lines.join("");
+}
+
+function renderAttributes(element: Element, sortAttributes: boolean): string {
+  const attrs = Array.from(element.attributes);
+  if (sortAttributes) {
+    attrs.sort((left, right) => left.name.localeCompare(right.name));
+  }
+  return attrs.map((attr) => ` ${attr.name}="${escapeAttribute(attr.value)}"`).join("");
+}
+
 function escapeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function escapeAttribute(value: string): string {
-  return escapeText(value).replace(/"/g, "&quot;");
+  // Literal tabs and line breaks in an attribute would be read back as spaces
+  return escapeText(value)
+    .replace(/"/g, "&quot;")
+    .replace(/\t/g, "&#9;")
+    .replace(/\n/g, "&#10;")
+    .replace(/\r/g, "&#13;");
 }

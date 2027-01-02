@@ -7,6 +7,7 @@ import { FileCode } from "../../components/Icons";
 import { SmartViewButtons } from "../../components/StatusBar/SmartViewButtons";
 import { StatusItemProps } from "../../components/StatusBar/types";
 import { XmlSmartView } from "./views/XmlSmartView";
+import { formatXml } from "./utils/xmlFormatter";
 
 /**
  * XML language detector
@@ -230,87 +231,23 @@ export class XmlFormatDetector extends BaseFormatDetector implements FormatModul
       monaco.languages.register({ id: languageId });
     }
 
-    // The built-in XML formatter in Monaco (if enabled/available through its HTML services)
-    // is generally good. A custom regex-based formatter for XML can be very complex
-    // to do correctly due to nesting, attributes, comments, CDATA, PIs, etc.
-    // The one you had is a good starting point for a heuristic indenter.
     monaco.languages.registerDocumentFormattingEditProvider(languageId, {
       provideDocumentFormattingEdits(model: any, options: any) {
-        const content = model.getValue();
-        const indentChar = options.insertSpaces
-          ? " ".repeat(options.tabSize)
-          : "\t";
-        let formattedXml = "";
-        let indentLevel = 0;
-        // Regex to split XML by tags, keeping delimiters. It's complex.
-        // This regex tries to handle: tags, comments, PIs, CDATA, DOCTYPE
-        const tagRegex =
-          /(<\?xml.*?\?>|<!DOCTYPE[^>]*>|<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?]]>|<[^>]+>)/g;
-        const parts = content
-          .split(tagRegex)
-          .filter((part: string) => part && part.trim() !== "");
+        const content: string = model.getValue();
+        // Re-serialising would drop an internal DTD and the entities it defines
+        if (/<!DOCTYPE[^>]*\[/.test(content)) return [];
 
-        parts.forEach((part: string, index: number) => {
-          const trimmedPart = part.trim();
-          let currentLineIndented = false;
-
-          if (trimmedPart.startsWith("</")) {
-            // Closing tag
-            indentLevel = Math.max(0, indentLevel - 1);
-            formattedXml += indentChar.repeat(indentLevel) + trimmedPart + "\n";
-            currentLineIndented = true;
-          } else if (
-            trimmedPart.startsWith("<?") ||
-            trimmedPart.startsWith("<!DOCTYPE") ||
-            trimmedPart.startsWith("<!--") ||
-            trimmedPart.startsWith("<![CDATA[")
-          ) {
-            // PI, DOCTYPE, Comment, CDATA
-            formattedXml += indentChar.repeat(indentLevel) + trimmedPart + "\n";
-            currentLineIndented = true;
-          } else if (trimmedPart.endsWith("/>")) {
-            // Self-closing tag
-            formattedXml += indentChar.repeat(indentLevel) + trimmedPart + "\n";
-            currentLineIndented = true;
-          } else if (trimmedPart.startsWith("<")) {
-            // Opening tag
-            formattedXml += indentChar.repeat(indentLevel) + trimmedPart + "\n";
-            indentLevel++;
-            currentLineIndented = true;
-          } else {
-            // Text content
-            // Only add text if it's not just whitespace between tags that are already on new lines
-            if (trimmedPart) {
-              formattedXml +=
-                indentChar.repeat(indentLevel) + trimmedPart + "\n";
-              currentLineIndented = true;
-            } else if (formattedXml.endsWith("\n\n")) {
-              // Avoid adding more newlines if already double spaced
-            } else if (formattedXml.endsWith("\n")) {
-              // Avoid adding newline if previous part already added one and this is just whitespace
-            } else if (
-              part.trim() === "" &&
-              index > 0 &&
-              parts[index - 1].trim().endsWith(">")
-            ) {
-              // If it's just whitespace after a tag, don't add extra indent or newline
-              // formattedXml += part; // preserve original whitespace for careful scenarios
-            }
-          }
-        });
-
-        // Remove leading/trailing newlines and ensure only one at the end if original had it
-        formattedXml = formattedXml.trim();
-        if (content.trim().length > 0 && content.endsWith("\n")) {
-          formattedXml += "\n";
+        try {
+          const formatted = formatXml(content, { indentSize: options.tabSize });
+          return [
+            {
+              range: model.getFullModelRange(),
+              text: content.endsWith("\n") ? `${formatted}\n` : formatted,
+            },
+          ];
+        } catch {
+          return []; // Malformed XML is left as it is
         }
-
-        return [
-          {
-            range: model.getFullModelRange(),
-            text: formattedXml,
-          },
-        ];
       },
     });
   }

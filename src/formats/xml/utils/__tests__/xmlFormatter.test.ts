@@ -35,4 +35,25 @@ describe("xmlFormatter", () => {
 
     expect(minified).toBe("<root><child>text</child></root>");
   });
+
+  it("does not change the spacing of text values", () => {
+    const formatted = formatXml("<root><a>  keep  spaces </a><title>A</title></root>");
+
+    expect(formatted).toBe("<root>\n  <a>  keep  spaces </a>\n  <title>A</title>\n</root>");
+  });
+
+  it("keeps text mixed with tags on one line", () => {
+    const formatted = formatXml('<root><p>one <b class="x">two</b>, <i/>three</p></root>');
+
+    expect(formatted).toBe('<root>\n  <p>one <b class="x">two</b>, <i/>three</p>\n</root>');
+  });
+
+  it("keeps line breaks in attributes", () => {
+    expect(formatXml('<a note="x&#10;y"/>')).toBe('<a note="x&#10;y"/>');
+  });
+
+  it("formats its own output to the same text", () => {
+    const once = formatXml("<r><p>a <b>b</b></p><c><![CDATA[ x < y ]]></c></r>");
+    expect(formatXml(once)).toBe(once);
+  });
 });
