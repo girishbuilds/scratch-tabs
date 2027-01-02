@@ -339,3 +339,15 @@ Then('I should see the emoji picker interface', async function () {
 Then('I should see emoji grid', async function () {
   await this.tablets.expectEmojiGridVisible();
 });
+
+// ============================================================================
+// Diagram Steps
+// ============================================================================
+
+Then('the Diagram Editor should show a drawn diagram', async function () {
+  await expect(this.page.locator('[data-testid="diagram-preview"] svg .node').first()).toBeVisible();
+});
+
+Then('the Markdown preview should show a drawn diagram', async function () {
+  await expect(this.page.locator('[data-testid="markdown-mermaid-diagram"] svg .node').first()).toBeVisible();
+});

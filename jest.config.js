@@ -17,6 +17,7 @@ export default {
     "^.*tablets/dynamicRegistry$": "<rootDir>/src/tablets/__mocks__/dynamicRegistry.ts",
     "^.*stores/aiStore$": "<rootDir>/src/__mocks__/aiStore.ts",
     "\\.(css|less|scss|sass)$": "<rootDir>/src/__mocks__/styleMock.js",
+    "^mermaid/dist/mermaid\\.min\\.js\\?url$": "<rootDir>/src/__mocks__/assetUrlMock.js",
     "^otpauth$": "<rootDir>/node_modules/otpauth/dist/otpauth.node.cjs"
   },
   transform: {

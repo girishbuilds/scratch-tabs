@@ -217,6 +217,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
               transformOrigin: 'center center'
             }}
             onClick={handleSvgClick}
+            data-testid="diagram-preview"
             dangerouslySetInnerHTML={{ __html: svgContent }}
           />
         ) : (

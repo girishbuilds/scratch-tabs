@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { BrowserContext, Route } from '@playwright/test';
 
 /**
- * Serves the app's third-party assets (Google Fonts, and Mermaid's jsdelivr fallback) from a local disk cache.
+ * Serves the app's third-party assets (Google Fonts) from a local disk cache.
  *
  * Every scenario gets a fresh browser context with an empty HTTP cache, so each page load would
  * otherwise re-download them from public CDNs. The fonts stylesheet blocks `load` and
@@ -12,7 +12,7 @@ import type { BrowserContext, Route } from '@playwright/test';
  * random 30s timeouts in "I am on the homepage". Responses are fetched once, then reused by every
  * context, shard and later run.
  */
-const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
+const CDN_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
 const CACHE_DIR = path.join(process.cwd(), 'node_modules', '.cache', 'scratch-tabs-e2e-cdn');
 const FETCH_TIMEOUT_MS = 20 * 1000;
 const DROPPED_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection']);

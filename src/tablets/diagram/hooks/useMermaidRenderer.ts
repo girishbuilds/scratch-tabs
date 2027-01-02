@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { loadMermaid } from '../../../services/mermaidLoader';
 import { DiagramError, MermaidRenderResult, MermaidTheme } from '../types';
 
 // Constants
@@ -26,11 +27,6 @@ const DIAGRAM_TYPE_PATTERNS = {
 } as const;
 
 type DiagramType = keyof typeof DIAGRAM_TYPE_PATTERNS;
-
-const MERMAID_CDN_URLS = [
-  'https://unpkg.com/mermaid@10.6.1/dist/mermaid.min.js',
-  'https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js'
-] as const;
 
 const DEFAULT_MERMAID_CONFIG = {
   startOnLoad: false,
@@ -274,95 +270,6 @@ export const useMermaidRenderer = ({
   const renderTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   /**
-   * Global reference to prevent multiple loads
-   */
-  const loadMermaidPromise = useRef<Promise<any> | null>(null);
-
-  /**
-   * Loads Mermaid library dynamically in main thread with proper singleton handling
-   */
-  const loadMermaid = useCallback(async () => {
-    // Return existing Mermaid instance if already loaded
-    if (typeof window !== 'undefined' && (window as any).mermaid) {
-      return (window as any).mermaid;
-    }
-
-    // Return existing loading promise to prevent multiple simultaneous loads
-    if (loadMermaidPromise.current) {
-      return loadMermaidPromise.current;
-    }
-
-    // Check if script is already being loaded or exists
-    const existingScript = document.querySelector('script[src*="mermaid"]');
-    if (existingScript && (window as any).mermaid) {
-      return (window as any).mermaid;
-    }
-
-    // Create new loading promise
-    loadMermaidPromise.current = new Promise((resolve, reject) => {
-      // Temporarily disable AMD to prevent conflicts
-      const originalDefine = (window as any).define;
-      const originalRequire = (window as any).require;
-      
-      if (originalDefine) {
-        (window as any).define = undefined;
-      }
-      if (originalRequire) {
-        (window as any).require = undefined;
-      }
-
-      const restoreAMD = () => {
-        if (originalDefine) {
-          (window as any).define = originalDefine;
-        }
-        if (originalRequire) {
-          (window as any).require = originalRequire;
-        }
-      };
-
-      const tryLoadFromCDN = (url: string, isLastTry = false) => {
-        const script = document.createElement('script');
-        script.src = url;
-        script.type = 'text/javascript';
-        
-        script.onload = () => {
-          restoreAMD();
-          
-          if ((window as any).mermaid) {
-            (window as any).mermaid.initialize({
-              ...DEFAULT_MERMAID_CONFIG,
-              theme: 'dark'
-            });
-            resolve((window as any).mermaid);
-          } else {
-            reject(new Error('Mermaid object not found after loading'));
-          }
-        };
-        
-        script.onerror = () => {
-          script.remove();
-          
-          if (!isLastTry) {
-            // Try fallback CDN
-            tryLoadFromCDN(MERMAID_CDN_URLS[1], true);
-          } else {
-            restoreAMD();
-            reject(new Error('Failed to load Mermaid from all CDN sources'));
-          }
-        };
-        
-        document.head.appendChild(script);
-      };
-
-      // Start loading from primary CDN
-      tryLoadFromCDN(MERMAID_CDN_URLS[0]);
-    });
-
-    return loadMermaidPromise.current;
-  }, []);
-
-
-  /**
    * Renders the Mermaid diagram using main thread
    */
   const renderDiagram = useCallback(async (diagramCode: string, diagramTheme: MermaidTheme) => {
@@ -471,7 +378,7 @@ export const useMermaidRenderer = ({
       setIsRendering(false);
       onError?.(errorObj);
     }
-  }, [loadMermaid, onError, onRenderComplete]);
+  }, [onError, onRenderComplete]);
 
   /**
    * Debounced rendering to avoid excessive re-renders
