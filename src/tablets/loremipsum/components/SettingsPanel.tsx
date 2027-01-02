@@ -117,7 +117,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       {!['html', 'json'].includes(settings.mode) && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-3">
-            <label className="block text-sm font-medium text-gray-300">Count</label>
+            <label className="block text-sm font-medium text-secondary">Count</label>
             <div className="space-y-2">
               <input
                 type="range"
@@ -137,7 +137,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
 
           <div className="space-y-3">
-            <label className="block text-sm font-medium text-gray-300">Unit</label>
+            <label className="block text-sm font-medium text-secondary">Unit</label>
             <select
               value={settings.outputUnit}
               onChange={(e) => onSettingsChange({ outputUnit: e.target.value as OutputUnit })}

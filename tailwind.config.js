@@ -65,13 +65,20 @@ export default {
           keyword: 'rgb(var(--color-token-keyword) / <alpha-value>)',
         },
       },
+      // Text needs more contrast than the same colour used as a background.
+      // These only change text-* utilities; bg-primary and others are unaffected.
+      textColor: {
+        primary: 'rgb(var(--color-text-primary) / <alpha-value>)',
+        success: 'rgb(var(--color-text-success) / <alpha-value>)',
+        warning: 'rgb(var(--color-text-warning) / <alpha-value>)',
+      },
       typography: {
         DEFAULT: {
           css: {
             '--tw-prose-body': 'rgb(var(--color-text-main))',
             '--tw-prose-headings': 'rgb(var(--color-text-main))',
             '--tw-prose-lead': 'rgb(var(--color-text-secondary))',
-            '--tw-prose-links': 'rgb(var(--color-primary))',
+            '--tw-prose-links': 'rgb(var(--color-text-primary))',
             '--tw-prose-bold': 'rgb(var(--color-text-main))',
             '--tw-prose-counters': 'rgb(var(--color-text-secondary))',
             '--tw-prose-bullets': 'rgb(var(--color-text-secondary))',

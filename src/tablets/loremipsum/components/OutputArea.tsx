@@ -89,7 +89,7 @@ export const OutputArea: React.FC<OutputAreaProps> = ({
           <button
             onClick={onCreateNewTab}
             disabled={!content || isGenerating}
-            className="flex items-center space-x-2 px-3 py-2 bg-success hover:bg-success/90 disabled:bg-surface-secondary disabled:cursor-not-allowed text-white rounded-md transition-colors text-sm"
+            className="flex items-center space-x-2 px-3 py-2 bg-success hover:bg-success/90 disabled:bg-surface-secondary disabled:cursor-not-allowed text-canvas rounded-md transition-colors text-sm"
           >
             <Plus size={14} />
             <span>New Tab</span>

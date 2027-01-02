@@ -92,8 +92,14 @@
     /* slate-900 */
     --color-text-secondary: 71 85 105;
     /* slate-600 */
-    --color-text-muted: 100 116 139;
-    /* slate-500 - better contrast than 400 */
+    --color-text-muted: 84 99 122;
+    /* between slate-500 and 600: at least 4.5:1 on every surface */
+    --color-text-primary: 29 78 216;
+    /* blue-700 */
+    --color-text-success: 22 101 52;
+    /* green-800 */
+    --color-text-warning: 146 84 6;
+    /* between yellow-700 and 800 */
     --color-icon-themed: 71 85 105;
     /* slate-600 */
 
@@ -104,8 +110,8 @@
     /* blue-500 */
 
     /* Semantic Design Tokens - Data Types (Syntax Highlighting) */
-    --color-token-string: 22 163 74;
-    /* green-600 (matches success) */
+    --color-token-string: 21 128 61;
+    /* green-700 */
     --color-token-number: 37 99 235;
     /* blue-600 (matches primary) */
     --color-token-boolean: 147 51 234;
@@ -264,8 +270,14 @@
     /* gray-100 */
     --color-text-secondary: 156 163 175;
     /* gray-400 */
-    --color-text-muted: 107 114 128;
-    /* gray-500 */
+    --color-text-muted: 139 147 161;
+    /* between gray-400 and 500: at least 4.5:1 on every surface */
+    --color-text-primary: 96 165 250;
+    /* blue-400 */
+    --color-text-success: 74 222 128;
+    /* green-400 */
+    --color-text-warning: 250 204 21;
+    /* yellow-400 */
     --color-icon-themed: 209 213 219;
     /* gray-300 */
 

@@ -49,7 +49,7 @@ const ToggleButton: React.FC<ToggleButtonProps> = ({
   <button
     type="button"
     onClick={onClick}
-    className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${isPressed ? "bg-element-active text-info" : "text-main hover:bg-element-hover"}`}
+    className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${isPressed ? "bg-element-active text-main" : "text-main hover:bg-element-hover"}`}
     title={title}
     aria-label={compact ? label : undefined}
     aria-pressed={isPressed}

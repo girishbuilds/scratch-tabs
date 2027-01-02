@@ -158,7 +158,7 @@ const ConverterUI: React.FC<{
                 className={`
                   w-full text-left px-3 py-2 rounded-md text-sm transition-colors
                   ${state.data.activeSection === section.id
-                    ? "bg-element-active text-primary"
+                    ? "bg-element-active text-main"
                     : "text-secondary hover:bg-element-hover"
                   }
                 `}
