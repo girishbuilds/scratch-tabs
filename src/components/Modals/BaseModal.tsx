@@ -1,5 +1,6 @@
 import React from "react";
 import { X } from "lucide-react";
+import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 
 interface BaseModalProps {
   title: string;
@@ -18,6 +19,8 @@ export const BaseModal: React.FC<BaseModalProps> = ({
   maxHeightClass = "max-h-[85vh]",
   widthClass = "w-full",
 }) => {
+  useEscapeToClose(onClose);
+
   return (
     <div
       className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
