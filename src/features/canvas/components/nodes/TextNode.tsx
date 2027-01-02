@@ -14,7 +14,6 @@ const TextNodeComponent = ({
   const { item, isEditing, isFocused } = data;
   const {
     beginEditing,
-    cancelEditing,
     commitResize,
     commitText,
     preparePointerSelection,
@@ -22,25 +21,21 @@ const TextNodeComponent = ({
     syncFocusedItem,
   } = useCanvasNodeInteraction();
   const [draft, setDraft] = useState(item.text);
-  const initialTextRef = useRef(item.text);
   const cardRef = useRef<HTMLElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!isEditing) {
       setDraft(item.text);
-      initialTextRef.current = item.text;
       return;
     }
-    initialTextRef.current = item.text;
     setDraft(item.text);
     requestAnimationFrame(() => editorRef.current?.focus());
   }, [isEditing, item.text]);
 
   const commit = () => commitText(id, draft);
-  const cancel = () => {
-    setDraft(initialTextRef.current);
-    cancelEditing(id);
+  const commitAndFocusCard = () => {
+    commit();
     requestAnimationFrame(() =>
       cardRef.current?.focus({ preventScroll: true }),
     );
@@ -100,9 +95,10 @@ const TextNodeComponent = ({
           onBlur={commit}
           onKeyDown={(event) => {
             event.stopPropagation();
+            // Escape keeps the text, like clicking away. Undo reverts the edit.
             if (event.key === "Escape") {
               event.preventDefault();
-              cancel();
+              commitAndFocusCard();
             } else if (
               event.key === "Enter" &&
               (event.metaKey || event.ctrlKey)

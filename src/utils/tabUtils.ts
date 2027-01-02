@@ -1,4 +1,5 @@
 import { Tab } from "../types";
+import { getTabContentKind } from "./tabContentKind";
 
 /**
  * Generates a UUID, with fallback for environments where crypto.randomUUID is not available
@@ -57,11 +58,12 @@ export function duplicateTab(tab: Tab, suffix: string = " (Copy)"): Tab {
 }
 
 /**
- * Checks if a tab is empty (has no content)
+ * Checks if a text tab is empty. Canvases, rich text tabs and tools keep their
+ * content elsewhere, so an empty `content` says nothing about them.
  * @param tab The tab to check
  */
 export function isTabEmpty(tab: Tab): boolean {
-  return tab.isTablet ? false : (tab.content || "").trim() === "";
+  return getTabContentKind(tab) === "text" && (tab.content || "").trim() === "";
 }
 
 /**

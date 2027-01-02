@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useContextMenuConfig } from '../UseContextMenuConfig';
 import { useTabsStore } from '../../../stores/tabsStore';
 import { Tab } from '../../../types';
+import { formatRegistry } from '../../../formats';
 
 // Mock dependencies
 jest.mock('../../../stores/tabsStore');
@@ -394,6 +395,48 @@ describe('UseContextMenuConfig - Actions and Structure', () => {
       expect(
         result.current.menuItems.find(item => item.id === 'split-unsplit')?.label,
       ).toBe('Unsplit');
+    });
+  });
+
+  describe('From Sample', () => {
+    const selectSample = (content: string) => {
+      const rootActions = {
+        handleNewPopulatedTab: jest.fn(),
+        updateTabLanguage: jest.fn(),
+        updateTabContent: jest.fn(),
+      };
+      mockUseRootStore.mockReturnValue(rootActions as any);
+      mockUseTabsStore.mockReturnValue({ tabs: [{ ...mockTab, content }] } as any);
+      jest.spyOn(formatRegistry, 'getById').mockReturnValue(sampleFormat);
+      jest.spyOn(formatRegistry, 'getAll').mockReturnValue([sampleFormat]);
+
+      const { result } = renderHook(() =>
+        useContextMenuConfig('test-tab-id', false, mockCloseContextMenu)
+      );
+      const item = result.current.menuItems.find(({ id }) => id === 'fromSample');
+      act(() => (item?.submenu as any).props.onSelect('json'));
+      return rootActions;
+    };
+
+    const sampleFormat = { id: 'json', name: 'JSON', sampleContent: () => '{"sample": true}' } as any;
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('opens the sample in a new tab when the tab has text', () => {
+      const actions = selectSample('my notes');
+
+      expect(actions.updateTabContent).not.toHaveBeenCalled();
+      expect(actions.handleNewPopulatedTab).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'JSON sample', content: '{"sample": true}', language: 'json' }),
+        false,
+      );
+    });
+
+    it.each(['', '{\n  "sample": true\n}'])('fills the tab when it is empty or an unedited sample', (content) => {
+      const actions = selectSample(content);
+
+      expect(actions.handleNewPopulatedTab).not.toHaveBeenCalled();
+      expect(actions.updateTabContent).toHaveBeenCalledWith('test-tab-id', '{"sample": true}');
     });
   });
 });

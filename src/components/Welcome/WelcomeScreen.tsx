@@ -14,6 +14,7 @@ import { PrimaryActionCard, PrimaryActionCardProps } from "./PrimaryActionCard";
 import { WelcomeHero } from "./WelcomeHero";
 import { WelcomeShortcuts } from "./WelcomeShortcuts";
 import { useWelcomeActions } from "./useWelcomeActions";
+import { usePasteAnywhere } from "../../hooks/usePasteAnywhere";
 
 export const WelcomeScreen: React.FC = () => {
   const { handleNewTab, handleNewCanvas, handleNewPopulatedTab } = useRootStore();
@@ -30,15 +31,13 @@ export const WelcomeScreen: React.FC = () => {
     handleNewTab(false);
   }, [handleNewTab]);
 
-  const handlePaste = useCallback(
-    async (e: React.ClipboardEvent<HTMLDivElement>) => {
-      const text = e.clipboardData.getData("text");
-      if (text) {
-        handleNewTab(false, text);
-      }
+  const handlePasteText = useCallback(
+    (text: string) => {
+      void handleNewTab(false, text);
     },
     [handleNewTab],
   );
+  usePasteAnywhere(handlePasteText);
 
   const handleToolSelect = useCallback(
     async (item: ToolItem) => {
@@ -135,7 +134,6 @@ export const WelcomeScreen: React.FC = () => {
         data-testid="welcome-scroll-container"
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex flex-col items-center justify-start md:[justify-content:safe_center] text-muted cursor-pointer relative outline-none px-4 py-6 md:px-8 md:py-12"
         onDoubleClick={handleDoubleClick}
-        onPaste={handlePaste}
         tabIndex={-1}
       >
         <WelcomeHero />

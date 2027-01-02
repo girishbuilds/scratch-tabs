@@ -48,12 +48,16 @@ const baseInteraction = () => ({
   syncFocusedItem: jest.fn(),
 });
 
-const renderCodeNode = (item: CanvasCodeItem, interaction: ReturnType<typeof baseInteraction>) =>
+const renderCodeNode = (
+  item: CanvasCodeItem,
+  interaction: ReturnType<typeof baseInteraction>,
+  isEditing = false,
+) =>
   render(
     <CanvasNodeInteractionContext.Provider value={interaction}>
       <CodeNode
         id={item.id}
-        data={{ item, isEditing: false, isFocused: false }}
+        data={{ item, isEditing, isFocused: false }}
         selected={false}
         type="code"
         dragging={false}
@@ -134,5 +138,16 @@ describe("CodeNode", () => {
     expect(screen.getByTestId("canvas-code-derived-badge")).toHaveTextContent(
       "bad query",
     );
+  });
+
+  it("keeps the typed code when editing ends with Escape", () => {
+    const interaction = baseInteraction();
+    renderCodeNode({ ...baseItem, collapsed: false }, interaction, true);
+
+    const editor = screen.getByTestId("canvas-code-editor");
+    fireEvent.change(editor, { target: { value: "const a = 1;" } });
+    fireEvent.keyDown(editor, { key: "Escape" });
+
+    expect(interaction.commitCode).toHaveBeenCalledWith("code-1", "const a = 1;");
   });
 });
