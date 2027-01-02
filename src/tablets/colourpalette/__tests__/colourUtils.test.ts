@@ -182,7 +182,21 @@ describe('colorUtils', () => {
       expect(color.rgb).toEqual({ r: 59, g: 130, b: 246 });
       expect(color.hsl).toBeDefined();
       expect(color.luminance).toBeDefined();
-      expect(color.name).toBeDefined();
+      expect(color.name).toBe('Blue');
+    });
+
+    it.each([
+      ['#EF4444', 'Red'],
+      ['#F59E0B', 'Orange'],
+      ['#10B981', 'Green'],
+      ['#06B6D4', 'Cyan'],
+      ['#8B5CF6', 'Purple'],
+      ['#9E4BE7', 'Purple'],
+      ['#F26EA5', 'Pink'],
+      ['#6B7280', 'Gray'],
+      ['#808080', 'Gray'],
+    ])('should name %s %s', (hex, name) => {
+      expect(createColorInfo(hex).name).toBe(name);
     });
   });
 

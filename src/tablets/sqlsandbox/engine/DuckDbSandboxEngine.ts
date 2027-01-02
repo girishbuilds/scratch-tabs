@@ -3,6 +3,7 @@ import duckdbWasm from "@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url";
 import duckdbEhWasm from "@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url";
 import mvpWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url";
 import ehWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url";
+import { ArrowTableLike, getTemporalFormatters } from "./temporalValues";
 import {
   ExportFormat,
   QueryExecutionResult,
@@ -119,7 +120,7 @@ export class DuckDbSandboxEngine implements SqlSandboxEngine {
 
     try {
       const arrowTable = await this.connection!.query(sql);
-      const rows = arrowTable.toArray().map((row: unknown) => normalizeRow(row));
+      const rows = toDisplayRows(arrowTable);
       const columns = getColumnNames(arrowTable, rows);
       return {
         sql,
@@ -209,8 +210,18 @@ export class DuckDbSandboxEngine implements SqlSandboxEngine {
 
   private async queryRows(sql: string): Promise<Record<string, unknown>[]> {
     const result = await this.connection!.query(sql);
-    return result.toArray().map((row: unknown) => normalizeRow(row));
+    return toDisplayRows(result);
   }
+}
+
+/** Table rows with dates as readable text, which Arrow returns as epoch numbers. */
+function toDisplayRows(table: ArrowTableLike): Record<string, unknown>[] {
+  const formatters = getTemporalFormatters(table);
+  return table.toArray().map((row: unknown) => {
+    const values = normalizeRow(row);
+    for (const [name, format] of formatters) values[name] = format(values[name]);
+    return values;
+  });
 }
 
 function normalizeRow(row: unknown): Record<string, unknown> {

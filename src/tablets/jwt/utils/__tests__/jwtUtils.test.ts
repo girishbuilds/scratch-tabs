@@ -67,6 +67,15 @@ describe("jwtUtils", () => {
       expect(result.signature).toBe("");
     });
 
+    it("should say which parts of a broken token can't be read", () => {
+      jest.spyOn(console, "warn").mockImplementation(() => {});
+
+      expect(decodeJwt("not.a.jwt").warning).toContain("The header and payload can't be read");
+      expect(decodeJwt("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.a.jwt").warning).toContain(
+        "The payload can't be read",
+      );
+    });
+
     it("should return empty structure for invalid token", () => {
       const result = decodeJwt("invalid.token");
 

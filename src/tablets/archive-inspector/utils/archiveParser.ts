@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { ArchiveEntry, ArchiveStats, FilenameEncoding } from "../types";
 import { mimeFromExtension, getExtension } from "./mimeFromExtension";
+import { getAllParentPaths } from "./sortEntries";
 
 const TEXT_EXTENSIONS = new Set([
   "txt", "md", "log", "sh", "bash", "py", "go", "rs", "java", "kt", "ts",
@@ -93,11 +94,46 @@ export async function parseArchive(buffer: ArrayBuffer, opts: ParseOptions): Pro
     });
   });
 
+  addMissingFolders(entries);
+
   opts.onProgress?.(90);
   const stats = buildStats(entries, (zip as unknown as { comment?: string }).comment ?? "");
   opts.onProgress?.(100);
 
   return { entries, stats };
+}
+
+/**
+ * Many tools write ZIPs with no entries for folders, only files with a path.
+ * The tree needs a row for each folder, or the files inside never appear.
+ */
+function addMissingFolders(entries: ArchiveEntry[]): void {
+  const knownPaths = new Set(entries.map((entry) => entry.path));
+
+  for (const { path } of [...entries]) {
+    for (const folderPath of getAllParentPaths(path)) {
+      if (knownPaths.has(folderPath)) continue;
+      knownPaths.add(folderPath);
+
+      const segments = folderPath.split("/").filter(Boolean);
+      entries.push({
+        path: folderPath,
+        name: segments[segments.length - 1] ?? folderPath,
+        isDirectory: true,
+        sizeUncompressed: 0,
+        sizeCompressed: 0,
+        compressionRatio: 0,
+        modified: null,
+        comment: "",
+        encryptionType: "none",
+        crc32: "00000000",
+        mimeType: mimeFromExtension(folderPath),
+        isTextPreviewable: false,
+        isImagePreviewable: false,
+        depth: Math.max(0, segments.length - 1),
+      });
+    }
+  }
 }
 
 function detectEncryptionType(data: InternalData): "none" | "zipcrypto" | "aes" {

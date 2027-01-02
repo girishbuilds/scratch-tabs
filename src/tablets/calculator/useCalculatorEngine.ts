@@ -99,6 +99,23 @@ const hasCompletePendingOperation = (expression: string): boolean => {
 };
 
 /**
+ * Turns the last number into a percentage of what comes before it, the way a
+ * desk calculator does: "50+10" becomes "50+5", and "200*10" becomes "200*0.1".
+ * Returns null when there is no "left operator right" expression to work on.
+ */
+export const applyPercent = (expression: string): string | null => {
+  const match = expression.match(/^(-?\d+(?:\.\d+)?)([+\-*/])(-?\d+(?:\.\d+)?)$/);
+  if (!match) return null;
+
+  const [, left, operator, right] = match;
+  const isShareOfTotal = operator === "+" || operator === "-";
+  const value = (isShareOfTotal ? Number(left) : 1) * (Number(right) / 100);
+  const text = String(Number(value.toPrecision(12)));
+  // Exponents such as 1e-7 would be read as another operator
+  return text.includes("e") ? null : `${left}${operator}${text}`;
+};
+
+/**
  * Counts the number of unclosed opening brackets in an expression.
  * Returns the difference between opening and closing brackets.
  */
@@ -207,6 +224,19 @@ export const useCalculatorEngine = (
         const currentNumber = getCurrentNumber(currentExpression);
         if (hasDecimalPoint(currentNumber)) {
           return; // Already has a decimal point, don't add another
+        }
+      }
+
+      // Programmer mode keeps % as the remainder operator
+      if (input === "%" && initialData.mode !== "programmer") {
+        const withPercent = applyPercent(currentExpression);
+        if (withPercent !== null) {
+          updateData({
+            expression: withPercent,
+            display: withPercent,
+            isResultDisplayed: false,
+          });
+          return;
         }
       }
 

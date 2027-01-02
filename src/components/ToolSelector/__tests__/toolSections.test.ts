@@ -15,14 +15,14 @@ describe('buildToolSections', () => {
     it('shows recently used first as five-column chips when the query is empty', () => {
         const sections = buildToolSections('', [item('r1'), item('r2')], results({ tablets: [item('t1')] }));
 
-        expect(sections.map((s) => s.title)).toEqual(['Recently Used', 'Tablets']);
+        expect(sections.map((s) => s.title)).toEqual(['Recently Used', 'Tools']);
         expect(sections[0]).toMatchObject({ columns: 5, variant: 'chip', showDescription: false });
     });
 
     it('omits recently used while searching', () => {
         const sections = buildToolSections('jwt', [item('r1')], results({ tablets: [item('t1')] }));
 
-        expect(sections.map((s) => s.title)).toEqual(['Tablets']);
+        expect(sections.map((s) => s.title)).toEqual(['Tools']);
     });
 
     it('drops empty sections', () => {
@@ -37,7 +37,7 @@ describe('buildToolSections', () => {
             documents: [item('d1', 'document')],
         }));
 
-        expect(sections.map((s) => s.title)).toEqual(['Documents', 'Tablets', 'Smart Views', 'Formats']);
+        expect(sections.map((s) => s.title)).toEqual(['Documents', 'Tools', 'Smart Views', 'Formats']);
     });
 
     it('lays tablets and documents out as described single-column rows', () => {

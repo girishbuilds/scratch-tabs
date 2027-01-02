@@ -35,7 +35,7 @@ const RESULT_SECTIONS: ReadonlyArray<{
     showDescription: boolean;
 }> = [
     { key: 'documents', title: 'Documents', columns: 1, showDescription: true },
-    { key: 'tablets', title: 'Tablets', columns: 1, showDescription: true },
+    { key: 'tablets', title: 'Tools', columns: 1, showDescription: true },
     { key: 'smartViews', title: 'Smart Views', columns: 2, showDescription: false },
     { key: 'formats', title: 'Formats', columns: 2, showDescription: false },
 ];
