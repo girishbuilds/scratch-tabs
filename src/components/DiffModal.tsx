@@ -3,6 +3,7 @@ import { useRootStore } from "../stores";
 import { useTabsStore } from "../stores/tabsStore";
 import { useDiffEditor } from "./DiffModal/useDiffEditor";
 import { DiffModalUI } from "./DiffModal/DiffModalUI";
+import { useEscapeToClose } from "../hooks/useEscapeToClose";
 
 interface DiffModalProps {
   leftTabId: string;
@@ -71,6 +72,8 @@ export const DiffModal: React.FC<DiffModalProps> = ({
     onClose,
     engine,
   ]);
+
+  useEscapeToClose(handleCloseAndSave, Boolean(leftTab && rightTab));
 
   if (!leftTab || !rightTab) {
     return null;

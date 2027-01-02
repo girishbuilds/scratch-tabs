@@ -32,10 +32,11 @@ export const SmartViewCalloutWidget: React.FC<SmartViewCalloutWidgetProps> = ({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className="flex items-center justify-between gap-3 rounded-lg border border-base bg-surface-raised/95 p-2.5 text-main shadow-xl backdrop-blur-sm max-w-sm phone:!z-10"
+      className="flex items-center justify-between gap-3 rounded-lg border border-base bg-surface-raised/95 p-2.5 text-main shadow-xl backdrop-blur-sm max-w-sm"
       style={{
         position: 'relative',
-        zIndex: 1000,
+        // Above the editor text, below every menu (40+) and dialog (50+)
+        zIndex: 10,
         minWidth: '286px'
       }}
     >

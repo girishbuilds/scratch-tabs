@@ -141,6 +141,21 @@ describe("ScratchDrawer", () => {
     write.mockRestore();
   });
 
+  it("closes only the question, not the drawer, when clearing everything is cancelled with Escape", async () => {
+    await openDrawer();
+    await act(async () => pasteIntoInput(FIXTURES.mvn));
+    await screen.findByTestId("scratch-entry");
+    fireEvent.click(screen.getByTestId("scratch-settings"));
+    fireEvent.click(screen.getByTestId("scratch-clear-all"));
+    const question = await screen.findByRole("alertdialog");
+
+    fireEvent.keyDown(within(question).getByRole("button", { name: "Cancel" }), { key: "Escape" });
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByTestId("scratch-drawer")).toBeInTheDocument();
+    expect(screen.getAllByTestId("scratch-entry")).toHaveLength(1);
+  });
+
   it("deletes an entry after confirmation", async () => {
     await openDrawer();
     await act(async () => pasteIntoInput(FIXTURES.mvn));

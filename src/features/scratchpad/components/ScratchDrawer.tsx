@@ -116,7 +116,9 @@ export const ScratchDrawer: React.FC = () => {
         resize.isDragging ? "select-none" : ""
       }`}
       onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
+        // An open question handles Escape itself. Its key presses arrive here
+        // too, because React events bubble through portals.
+        if (e.key !== "Escape" || confirmingDelete || confirmingClear) return;
         // Escape steps back out of selection mode before it closes the drawer.
         if (selection.active) selection.exit();
         else store.close();

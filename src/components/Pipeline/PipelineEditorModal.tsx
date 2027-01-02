@@ -13,6 +13,8 @@ import { X, Save, FolderOpen, RotateCcw, Play, Loader2 } from "../Icons";
 import { OperationPalette } from "./OperationPalette";
 import { PipelineCanvas } from "./PipelineCanvas";
 import { PipelinePreview } from "./PipelinePreview";
+import { ConfirmationDialog } from "../Tab/ConfirmationDialog";
+import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 // import { PipelineToolbar } from "./PipelineToolbar";
 import {
   Pipeline,
@@ -76,6 +78,7 @@ export const PipelineEditorModal: React.FC<PipelineEditorModalProps> = ({
   const [showSavedPipelines, setShowSavedPipelines] = useState(false);
   const [showSaveInput, setShowSaveInput] = useState(false);
   const [saveName, setSaveName] = useState("");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   // Refs for click-outside detection
   const loadDropdownRef = useRef<HTMLDivElement>(null);
@@ -247,6 +250,18 @@ export const PipelineEditorModal: React.FC<PipelineEditorModalProps> = ({
     return result?.success && result.output !== input;
   }, [result, input]);
 
+  // Escape closes the innermost thing first, and never drops steps unasked
+  useEscapeToClose(() => {
+    if (showSaveInput || showSavedPipelines) {
+      setShowSaveInput(false);
+      setShowSavedPipelines(false);
+    } else if (pipeline.steps.length > 0) {
+      setConfirmDiscard(true);
+    } else {
+      onClose();
+    }
+  });
+
   // Output for preview. An empty result is a real result, so only fall back
   // to the input when nothing has run.
   const output = result?.output ?? input;
@@ -259,7 +274,17 @@ export const PipelineEditorModal: React.FC<PipelineEditorModalProps> = ({
       <div
         className="bg-surface rounded-lg shadow-2xl w-[95vw] h-[90vh] max-w-[1800px] flex flex-col border border-base"
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Transformation Pipeline"
       >
+        <ConfirmationDialog
+          isOpen={confirmDiscard}
+          message="Close the pipeline editor? Steps you haven't applied or saved will be lost."
+          confirmButtonText="Close editor"
+          onConfirm={onClose}
+          onCancel={() => setConfirmDiscard(false)}
+        />
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-base bg-surface">
           <div className="flex items-center space-x-3">
@@ -357,7 +382,6 @@ export const PipelineEditorModal: React.FC<PipelineEditorModalProps> = ({
                     onChange={(e) => setSaveName(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleSaveConfirm();
-                      if (e.key === "Escape") setShowSaveInput(false);
                     }}
                     placeholder="Enter pipeline name..."
                     className="w-full px-3 py-2 text-sm bg-element border border-base rounded focus:outline-none focus:border-focus text-main placeholder-muted mb-3"

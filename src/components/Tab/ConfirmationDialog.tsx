@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 
 interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -20,6 +21,18 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   position,
   positionType = "above",
 }) => {
+  const messageId = useId();
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  useEscapeToClose(onCancel, isOpen);
+
+  // Move focus into the dialog, on the safe choice, and give it back afterwards
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    cancelButtonRef.current?.focus();
+    return () => previousFocus?.focus?.();
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleModalContentClick = (e: React.MouseEvent) => {
@@ -87,10 +100,14 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
           style={dialogStyle}
           onClick={handleModalContentClick}
           data-testid="confirmation-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby={messageId}
         >
-          <p className="text-main mb-6 font-medium">{message}</p>
+          <p id={messageId} className="text-main mb-6 font-medium">{message}</p>
           <div className="flex justify-end space-x-4">
             <button
+              ref={cancelButtonRef}
               type="button"
               onClick={handleCancelClick}
               className="px-3 py-1.5 text-sm text-info bg-transparent hover:bg-info/10 rounded-md transition-colors"

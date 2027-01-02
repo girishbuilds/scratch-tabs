@@ -68,14 +68,6 @@ const HowToUseDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     currentTopicRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   const selectTopic = (id: string) => {
     setTopicId(id);
     if (contentRef.current) contentRef.current.scrollTop = 0;
