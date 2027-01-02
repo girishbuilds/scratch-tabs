@@ -1,5 +1,6 @@
 import { BaseFormatDetector } from "./baseDetector";
 import { formatRegistry } from "./registry";
+import { formatDelimited } from "./csv/utils/formatDelimited";
 import { DetectionResult, FormatModule  } from "./types";
 
 /**
@@ -265,52 +266,13 @@ export class CsvFormatDetector extends BaseFormatDetector implements FormatModul
       },
     });
 
-    // Basic CSV formatter
+    // CSV formatter. Runs only when the user asks for it: see useAutoFormatOnLoad.
     monaco.languages.registerDocumentFormattingEditProvider(languageId, {
       provideDocumentFormattingEdits(model: any) {
-        const content = model.getValue();
-        const lines = content.split("\n");
-        let detectedDelimiter = ",";
-
-        if (lines.length > 0) {
-          const header = lines[0];
-          const counts = { ",": 0, "\t": 0, ";": 0, "|": 0 };
-          for (const char of header) {
-            if (char in counts) counts[char as keyof typeof counts]++;
-          }
-          let maxCount = 0;
-          for (const [delim, count] of Object.entries(counts)) {
-            if (count > maxCount) {
-              maxCount = count;
-              detectedDelimiter = delim;
-            }
-          }
-          if (maxCount === 0 && header.length > 0) detectedDelimiter = ""; // Single column
-        }
-
-        const formattedLines = lines.map((line: string) => {
-          if (!line.trim()) return line; // Preserve empty lines
-          if (!detectedDelimiter) return line.trim();
-
-          return line
-            .split(detectedDelimiter)
-            .map((field: string) => field.trim())
-            .join(detectedDelimiter);
-        });
-
-        let finalText = formattedLines.join("\n");
-        if (content.endsWith("\n") && finalText.trim() !== "") {
-          if (!finalText.endsWith("\n")) {
-            finalText += "\n";
-          }
-        } else {
-          finalText = finalText.trimEnd();
-        }
-
         return [
           {
             range: model.getFullModelRange(),
-            text: finalText,
+            text: formatDelimited(model.getValue()),
           },
         ];
       },

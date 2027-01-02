@@ -14,6 +14,12 @@ const NEW_TAB_DETECTION_WINDOW_MS = 500;
 const MIN_CONTENT_LENGTH_FOR_FORMAT = 50;
 
 /**
+ * Formats where spacing is part of the data. These are only formatted when the
+ * user asks.
+ */
+const SPACING_SENSITIVE_LANGUAGES: ReadonlySet<string> = new Set(["csv"]);
+
+/**
  * Delay before running auto-format to ensure editor is stable.
  */
 const AUTO_FORMAT_DELAY_MS = 100;
@@ -42,7 +48,9 @@ function shouldAutoFormat(tab: Tab): boolean {
   const content = tab.content || "";
   const hasSubstantialContent =
     content.trim().length > MIN_CONTENT_LENGTH_FOR_FORMAT;
-  const isFormattableLanguage = tab.language !== "plaintext";
+  const isFormattableLanguage =
+    tab.language !== "plaintext" &&
+    !SPACING_SENSITIVE_LANGUAGES.has(tab.language);
   const isNotTablet = !tab.isTablet;
   const isNotLikelyDuplicate =
     !tab.title.includes("(copy)") && !tab.title.includes("Copy of");
@@ -62,7 +70,7 @@ function shouldAutoFormat(tab: Tab): boolean {
  * Criteria for auto-formatting:
  * - Tab was created within the last 500ms
  * - Tab has substantial content (> 50 characters)
- * - Tab language is not plaintext
+ * - Tab language is not plaintext or spacing-sensitive (CSV)
  * - Tab is not a tablet
  * - Tab is not a duplicate (title doesn't contain "copy")
  *

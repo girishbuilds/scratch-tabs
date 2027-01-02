@@ -94,13 +94,15 @@ class FormatRegistryImpl implements FormatRegistry {
     return bestMatch ? bestMatch.id : "plaintext";
   }
 
-  isAmbiguous(content: string): boolean {
+  /** @param formatIds Limits the check to these formats */
+  isAmbiguous(content: string, formatIds?: ReadonlySet<string>): boolean {
     const matches: Array<{
       module: FormatModule;
       confidence: number;
     }> = [];
 
     for (const module of this.modules) {
+      if (formatIds && !formatIds.has(module.id)) continue;
       try {
         const result = module.detect(content);
         if (result.match && result.confidence > 0.5) {
@@ -124,6 +126,7 @@ class FormatRegistryImpl implements FormatRegistry {
   getPotentialMatches(
     content: string,
     limit: number = 5,
+    formatIds?: ReadonlySet<string>,
   ): Array<{
     id: string;
     name: string;
@@ -135,6 +138,7 @@ class FormatRegistryImpl implements FormatRegistry {
     }> = [];
 
     for (const module of this.modules) {
+      if (formatIds && !formatIds.has(module.id)) continue;
       try {
         const result = module.detect(content);
         if (result.match) {
