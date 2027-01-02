@@ -435,7 +435,7 @@ export const tabletMetadata: TabletMetadata[] = [
     id: "datetime",
     label: "Date & Time",
     description: "Comprehensive date and time toolkit with timestamp conversion, timezone tracking, and duration math.",
-    keywords: ["date", "time", "timestamp", "timezone", "convert", "parse", "duration", "calculator"],
+    keywords: ["date", "time", "timestamp", "timezone", "convert", "parse", "duration", "calculator", "epoch", "unix"],
   },
   {
     id: "diagram",

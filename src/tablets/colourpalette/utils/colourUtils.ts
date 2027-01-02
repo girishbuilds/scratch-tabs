@@ -258,7 +258,7 @@ export function createColorInfo(hex: string): ColorInfo {
 /**
  * Simple color name approximation
  */
-function getColorName(hex: string): string {
+export function getColorName(hex: string): string {
   const rgb = hexToRgb(hex);
   const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
 
@@ -271,13 +271,12 @@ function getColorName(hex: string): string {
 
   if (h < 15 || h >= 345) return 'Red';
   if (h < 45) return 'Orange';
-  if (h < 75) return 'Yellow';
-  if (h < 150) return 'Green';
-  if (h < 210) return 'Blue';
-  if (h < 270) return 'Purple';
-  if (h < 330) return 'Pink';
-
-  return 'Color';
+  if (h < 70) return 'Yellow';
+  if (h < 165) return 'Green';
+  if (h < 195) return 'Cyan';
+  if (h < 250) return 'Blue';
+  if (h < 290) return 'Purple';
+  return 'Pink';
 }
 
 /**

@@ -18,7 +18,7 @@ export const CalculatorButton: React.FC<CalculatorButtonProps> = ({
   isActive = false,
 }) => {
   const baseStyle =
-    "border rounded-lg p-2 text-base md:text-lg font-medium transition-all duration-100 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 active:scale-95 active:brightness-90 transform";
+    "flex items-center justify-center border rounded-lg p-2 text-base md:text-lg font-medium transition-all duration-100 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 active:scale-95 active:brightness-90 transform";
 
   const variantMap = {
     operator:

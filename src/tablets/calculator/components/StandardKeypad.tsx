@@ -25,6 +25,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
       />
       <CalculatorButton
         value={<Delete size={18} />}
+        ariaLabel="Backspace"
         onClick={engine.handleBackspace}
         variant="action"
       />
@@ -35,6 +36,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
       />
       <CalculatorButton
         value={<Divide size={18} />}
+        ariaLabel="Divide"
         onClick={() => engine.handleInput("/")}
         variant="operator"
       />
@@ -52,6 +54,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
       />
       <CalculatorButton
         value={<MultiplyIcon size={18} />}
+        ariaLabel="Multiply"
         onClick={() => engine.handleInput("*")}
         variant="operator"
       />
@@ -69,6 +72,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
       />
       <CalculatorButton
         value={<Minus size={18} />}
+        ariaLabel="Subtract"
         onClick={() => engine.handleInput("-")}
         variant="operator"
       />
@@ -86,6 +90,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
       />
       <CalculatorButton
         value={<Plus size={18} />}
+        ariaLabel="Add"
         onClick={() => engine.handleInput("+")}
         variant="operator"
       />
@@ -96,6 +101,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
       />
       <CalculatorButton
         value={<Dot size={18} />}
+        ariaLabel="Decimal point"
         onClick={() => engine.handleInput(".")}
       />
       <CalculatorButton
@@ -104,6 +110,7 @@ export const StandardKeypad: React.FC<StandardKeypadProps> = ({ engine }) => {
             <Equal size={20} />
           </div>
         }
+        ariaLabel="Equals"
         onClick={engine.handleEquals}
         variant="equals"
       />

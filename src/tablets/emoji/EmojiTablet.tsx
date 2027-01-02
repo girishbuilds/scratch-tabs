@@ -909,7 +909,8 @@ const EmojiUI: React.FC<{
   const filteredEmojis = useMemo(() => {
     let filtered = emojiData;
 
-    if (data.selectedCategory !== "All") {
+    // A search looks everywhere. The category only applies to browsing.
+    if (data.selectedCategory !== "All" && !data.searchQuery) {
       filtered = filtered.filter((emoji) => emoji.cat === data.selectedCategory);
     }
 

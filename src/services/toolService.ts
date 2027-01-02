@@ -25,6 +25,27 @@ export interface ToolExecutionContext {
     createCanvas?: (isRightSide: boolean) => Promise<string | undefined>;
 }
 
+/** Things people look for that a Smart View does but its name doesn't say. */
+const SMART_VIEW_KEYWORDS: Record<string, string[]> = {
+    json: ['format', 'minify', 'beautify', 'validate'],
+    xml: ['format', 'minify', 'beautify', 'validate'],
+};
+
+/** Lower case, with "colour" and "color" treated as the same word. */
+const normalizeSearchText = (text: string): string =>
+    text.toLowerCase().replace(/colour/g, 'color');
+
+/** Weighting: title > ID > keywords > description. Zero means no match. */
+const scoreWord = (item: ToolItem, word: string): number => {
+    const has = (text?: string) => text !== undefined && normalizeSearchText(text).includes(word);
+    let score = 0;
+    if (has(item.label)) score += 10;
+    if (has(item.id)) score += 8;
+    if (item.keywords?.some(has)) score += 5;
+    if (has(item.description)) score += 2;
+    return score;
+};
+
 class ToolService {
     /**
      * Get all available tools
@@ -54,7 +75,10 @@ class ToolService {
             description: `View ${view.languageId.toUpperCase()} content using ${view.label}`,
             languageId: view.languageId,
             icon: Eye,
-            keywords: [view.languageId, 'view', 'smart', view.label.toLowerCase()],
+            keywords: [
+                view.languageId, 'view', 'smart', view.label.toLowerCase(),
+                ...(SMART_VIEW_KEYWORDS[view.languageId] ?? []),
+            ],
         }));
 
         const formats: ToolItem[] = formatRegistry.getAll().map(format => ({
@@ -71,7 +95,7 @@ class ToolService {
     }
 
     /**
-     * Search for tools with weighting: Title > Keywords > Description
+     * Search for tools, best match first
      */
     async search(query: string): Promise<{
         tablets: ToolItem[];
@@ -79,7 +103,7 @@ class ToolService {
         formats: ToolItem[];
         documents: ToolItem[];
     }> {
-        const normalizedQuery = query.toLowerCase().trim();
+        const normalizedQuery = normalizeSearchText(query).trim();
         const allTools = await this.getAllTools();
 
         if (!normalizedQuery) {
@@ -91,17 +115,15 @@ class ToolService {
             };
         }
 
+        const words = normalizedQuery.split(/\s+/);
         const scoredItems = allTools.map(item => {
-            let score = 0;
-            if (item.label.toLowerCase().includes(normalizedQuery)) {
-                score += 10;
-                if (item.label.toLowerCase() === normalizedQuery) score += 5;
-            }
-            if (item.id.toLowerCase().includes(normalizedQuery)) score += 8;
-            if (item.keywords?.some(k => k.toLowerCase().includes(normalizedQuery))) score += 5;
-            if (item.description?.toLowerCase().includes(normalizedQuery)) score += 2;
+            // Every word has to match something, in any order and any field
+            const wordScores = words.map(word => scoreWord(item, word));
+            if (wordScores.some(score => score === 0)) return { item, score: 0 };
 
-            return { item, score };
+            const phraseBonus = normalizeSearchText(item.label) === normalizedQuery ? 5 : 0;
+            const score = wordScores.reduce((sum, wordScore) => sum + wordScore, 0);
+            return { item, score: score + phraseBonus };
         }).filter(res => res.score > 0)
             .sort((a, b) => b.score - a.score);
 

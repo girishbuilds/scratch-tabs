@@ -15,7 +15,8 @@ export function decodeJwt(token: string): DecodedJwt {
     let headerObject = {};
     let payloadObject = {};
     let signature = "";
-    let warning = null;
+    let warning: string | null = null;
+    const unreadableParts: string[] = [];
 
     // Check for complete JWT structure
     if (parts.length < 2) {
@@ -39,6 +40,7 @@ export function decodeJwt(token: string): DecodedJwt {
           headerObject = JSON.parse(headerStr);
         } catch (e) {
           console.warn("[decodeJwt] Failed manual header decode:", e);
+          unreadableParts.push("header");
         }
       }
     }
@@ -57,6 +59,7 @@ export function decodeJwt(token: string): DecodedJwt {
           payloadObject = JSON.parse(payloadStr);
         } catch (e) {
           console.warn("[decodeJwt] Failed manual payload decode:", e);
+          unreadableParts.push("payload");
         }
       }
     }
@@ -64,6 +67,11 @@ export function decodeJwt(token: string): DecodedJwt {
     // Get the signature (third part)
     if (parts.length > 2) {
       signature = parts[2];
+    }
+
+    if (unreadableParts.length > 0) {
+      const names = unreadableParts.join(" and ");
+      warning = `This doesn't look like a valid JWT. The ${names} can't be read as Base64-encoded JSON.`;
     }
 
     return {

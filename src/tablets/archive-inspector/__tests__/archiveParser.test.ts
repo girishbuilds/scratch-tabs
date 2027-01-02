@@ -102,4 +102,18 @@ describe("parseArchive", () => {
     const file = entries.find((e) => !e.isDirectory);
     expect(file?.crc32).toMatch(/^[0-9A-F]{8}$/);
   });
+
+  it("adds the folders that a ZIP leaves out, so the tree can show their files", async () => {
+    const zip = new JSZip();
+    zip.file("readme.txt", "hi", { createFolders: false });
+    zip.file("src/lib/a.json", "{}", { createFolders: false });
+    zip.file("src/b.json", "{}", { createFolders: false });
+    const buf = await zip.generateAsync({ type: "arraybuffer" });
+
+    const { entries, stats } = await parseArchive(buf, { filenameEncoding: "utf-8" });
+
+    const folders = entries.filter((e) => e.isDirectory).map((e) => e.path).sort();
+    expect(folders).toEqual(["src/", "src/lib/"]);
+    expect(stats.fileCount).toBe(3);
+  });
 });
