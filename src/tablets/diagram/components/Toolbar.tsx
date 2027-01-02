@@ -84,7 +84,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
         ${variant === 'primary'
           ? 'bg-primary hover:bg-opacity-90 text-white'
           : variant === 'success'
-            ? 'bg-success hover:bg-opacity-90 text-white'
+            ? 'bg-success hover:bg-opacity-90 text-canvas'
             : 'bg-element hover:bg-element-hover text-main'
         }
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
@@ -163,7 +163,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
                   }}
                   className={`
                     w-full text-left px-3 py-2 text-sm hover:bg-element-hover transition-colors
-                    ${theme === value ? 'bg-element-active text-info' : 'text-main'}
+                    ${theme === value ? 'bg-element-active text-main' : 'text-main'}
                   `}
                 >
                   {label}

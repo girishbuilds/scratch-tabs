@@ -49,7 +49,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   return (
     <div>
       <div
-        className={`flex items-center py-1 px-2 cursor-pointer hover:bg-element-hover transition-colors ${isSelected ? "bg-element-active text-primary" : "text-main"
+        className={`flex items-center py-1 px-2 cursor-pointer hover:bg-element-hover transition-colors ${isSelected ? "bg-element-active text-main" : "text-main"
           }`}
         style={{ paddingLeft: `${8 + indentPx}px` }}
         onClick={handleClick}

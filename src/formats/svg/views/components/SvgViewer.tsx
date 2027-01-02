@@ -541,7 +541,7 @@ export const SvgViewer: React.FC<SmartViewProps> = ({
             <button
               onClick={() => handleOptimize()}
               disabled={isOptimizing}
-              className="flex items-center space-x-2 px-3 py-2 bg-success hover:bg-success/80 disabled:bg-element disabled:cursor-not-allowed text-white rounded transition-colors"
+              className="flex items-center space-x-2 px-3 py-2 bg-success hover:bg-success/80 disabled:bg-element disabled:cursor-not-allowed text-canvas rounded transition-colors"
               title="Optimize SVG"
             >
               {isOptimizing ? (
