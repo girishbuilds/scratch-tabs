@@ -253,19 +253,6 @@ describe('Mermaid Utility Functions', () => {
       expect(CLEANUP_DELAY).toBeLessThan(200);
     });
 
-    it('should have valid CDN URLs', () => {
-      const MERMAID_CDN_URLS = [
-        'https://unpkg.com/mermaid@10.6.1/dist/mermaid.min.js',
-        'https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js'
-      ];
-
-      MERMAID_CDN_URLS.forEach(url => {
-        expect(url).toMatch(/^https:\/\//);
-        expect(url).toContain('mermaid');
-        expect(url).toContain('.js');
-      });
-    });
-
     it('should have valid minimum dimensions', () => {
       const MIN_DIAGRAM_WIDTH = 400;
       const MIN_DIAGRAM_HEIGHT = 300;

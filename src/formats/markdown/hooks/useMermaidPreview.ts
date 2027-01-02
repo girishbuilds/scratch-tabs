@@ -1,68 +1,16 @@
 import { useEffect, useState } from "react";
 import { useDebounce } from "../../../hooks/useDebounce";
+import { loadMermaid } from "../../../services/mermaidLoader";
 import { useThemeStore } from "../../../stores/themeStore";
 
 /**
- * Standalone mermaid loader/renderer for the Markdown preview. Deliberately
- * does not import from src/tablets/diagram - tablets stay self-contained, so
- * this duplicates only the minimal CDN-load-and-render logic, not the
- * tablet's error-suggestion/template/toolbar machinery.
+ * Standalone mermaid renderer for the Markdown preview. Deliberately does not
+ * import from src/tablets/diagram - tablets stay self-contained, so this
+ * duplicates only the minimal render logic, not the tablet's
+ * error-suggestion/template/toolbar machinery.
  */
 
-const MERMAID_CDN_URLS = [
-  "https://unpkg.com/mermaid@10.6.1/dist/mermaid.min.js",
-  "https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js",
-] as const;
-
 const RENDER_DEBOUNCE_MS = 300;
-
-interface MermaidInstance {
-  initialize: (config: Record<string, unknown>) => void;
-  render: (id: string, code: string) => Promise<{ svg: string }>;
-}
-
-declare global {
-  interface Window {
-    mermaid?: MermaidInstance;
-  }
-}
-
-let mermaidLoadPromise: Promise<MermaidInstance> | null = null;
-
-function loadMermaid(): Promise<MermaidInstance> {
-  if (typeof window !== "undefined" && window.mermaid) {
-    return Promise.resolve(window.mermaid);
-  }
-  if (mermaidLoadPromise) return mermaidLoadPromise;
-
-  mermaidLoadPromise = new Promise((resolve, reject) => {
-    const tryLoadFromCDN = (url: string, isLastTry: boolean) => {
-      const script = document.createElement("script");
-      script.src = url;
-      script.onload = () => {
-        const mermaid = window.mermaid;
-        if (mermaid) {
-          resolve(mermaid);
-        } else {
-          reject(new Error("Mermaid object not found after loading"));
-        }
-      };
-      script.onerror = () => {
-        script.remove();
-        if (!isLastTry) {
-          tryLoadFromCDN(MERMAID_CDN_URLS[1], true);
-        } else {
-          reject(new Error("Failed to load Mermaid from all CDN sources"));
-        }
-      };
-      document.head.appendChild(script);
-    };
-
-    tryLoadFromCDN(MERMAID_CDN_URLS[0], false);
-  });
-
-  return mermaidLoadPromise;
-}
 
 // Mermaid renders into a detached `d{id}` div in <body> when no target
 // container is given; clean it up so failed/superseded renders don't leak.
